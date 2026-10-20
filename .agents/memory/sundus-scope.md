@@ -20,3 +20,9 @@ The user requires design approval before production implementation: clickable sa
 **Why:** The user wants feature-by-feature review before building, and staff must learn the tool in one shift.
 
 **How to apply:** Keep prototypes isolated from the live database. Use the supplied furniture reference for visual language only, not its branding or content. Show connectivity, freshness, and offline-save states; never imply an offline reservation is confirmed.
+
+The online-team frontend brief supersedes the earlier 24-hour hold default: new online-agent/online-lead reservations default to **6 hours**. Current assigned implementation scope is these two roles only, frontend mock data only, preserving existing work and other roles.
+
+**Why:** The user explicitly narrowed their assigned responsibility and changed the default in the online-team brief.
+
+**How to apply:** Use six hours in new online flows and their review/confirmation copy. Do not change the supplied database defaults or implement backend/auth integration without later authorization.

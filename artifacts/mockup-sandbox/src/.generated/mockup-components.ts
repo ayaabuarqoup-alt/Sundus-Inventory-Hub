@@ -10,5 +10,9 @@ export const modules: ModuleMap = {
   "./components/mockups/sundus/Reserve.tsx": () => import("../components/mockups/sundus/Reserve.tsx"),
   "./components/mockups/sundus/Stock.tsx": () => import("../components/mockups/sundus/Stock.tsx"),
   "./components/mockups/sundus/Tasks.tsx": () => import("../components/mockups/sundus/Tasks.tsx"),
-  "./components/mockups/sundus/Team.tsx": () => import("../components/mockups/sundus/Team.tsx")
+  "./components/mockups/sundus/Team.tsx": () => import("../components/mockups/sundus/Team.tsx"),
+  "./components/mockups/sundus-online/OnlineTeam.tsx": () => import("../components/mockups/sundus-online/OnlineTeam.tsx"),
+  "./components/mockups/sundus-online/Reserve.tsx": () => import("../components/mockups/sundus-online/Reserve.tsx"),
+  "./components/mockups/sundus-online/Stock.tsx": () => import("../components/mockups/sundus-online/Stock.tsx"),
+  "./components/mockups/sundus-online/ui.tsx": () => import("../components/mockups/sundus-online/ui.tsx")
 };
