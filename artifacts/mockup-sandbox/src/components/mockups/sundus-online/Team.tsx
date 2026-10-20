@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isLead, memberActionNames, seedMembers, type Member } from "./members";
 import {
   products,
   stores,
@@ -24,7 +25,8 @@ export const statusNames: Record<Status, [string, string]> = {
   Cancelled: ["Cancelled", "ملغى"],
   Expired: ["Expired", "منتهي"],
 };
-const actionNames: Record<Action, [string, string]> = {
+const actionNames: Record<Activity["action"], [string, string]> = {
+  ...memberActionNames,
   created: ["Reservation created", "إنشاء الحجز"],
   confirmed: ["Reservation confirmed", "تأكيد الحجز"],
   extended: ["Reservation extended", "تمديد الحجز"],
@@ -57,8 +59,9 @@ function History({
           <li key={e.id}>
             <strong>{t(...actionNames[e.action])}</strong> · <bdi>{e.ref}</bdi>
             <small>
-              {userName(e.user, ar)} · {dateText(e.time, ar)}
+              {e.actorName?.[ar?1:0] ?? userName(e.user, ar)} · {dateText(e.time, ar)}
             </small>
+            {e.affectedName && <p>{t("Affected agent", "الموظف المعني")}: {e.affectedName[ar?1:0]}</p>}
             {e.reason && (
               <p>
                 {t("Reason", "السبب")}:{" "}
@@ -78,10 +81,12 @@ function History({
   );
 }
 export function ActivityLog({
+  members = seedMembers(0),
   entries,
   ar,
   t,
 }: {
+  members?: Member[];
   entries: Activity[];
   ar: boolean;
   t: T;
@@ -117,9 +122,9 @@ export function ActivityLog({
           {t("User", "المستخدم")}
           <select value={user} onChange={(e) => setUser(e.target.value)}>
             <option value="">{t("All users", "كل المستخدمين")}</option>
-            {[...actors.map((a) => a.id), "system"].map((id) => (
+            {[...new Set([...members.map((a) => a.id), ...entries.map(e=>e.user), "system"])].map((id) => (
               <option key={id} value={id}>
-                {userName(id, ar)}
+                {members.find(m=>m.id===id)?.name[ar?1:0] ?? userName(id, ar)}
               </option>
             ))}
           </select>
@@ -159,6 +164,7 @@ export function ActivityLog({
   );
 }
 type Props = {
+  members: Member[];
   records: Reservation[];
   entries: Activity[];
   actor: string;
@@ -169,6 +175,7 @@ type Props = {
   run: (c: Command) => { error?: string };
 };
 export function Team({
+  members,
   records,
   entries,
   actor,
@@ -178,7 +185,10 @@ export function Team({
   offline,
   run,
 }: Props) {
-  const lead = actors.find((a) => a.id === actor)?.role === "lead";
+  const lead = isLead(members,actor);
+  const current = members.find(m=>m.id===actor);
+  const teammates = members.filter(m=>m.team===current?.team);
+  const displayName = (id:string) => members.find(m=>m.id===id)?.name[ar?1:0] ?? userName(id,ar);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [store, setStore] = useState("");
@@ -188,7 +198,7 @@ export function Team({
   const [selected, setSelected] = useState("");
   const [reason, setReason] = useState("");
   const [feedback, setFeedback] = useState("");
-  const visible = records.filter((r) => lead || r.actorId === actor);
+  const visible = records.filter((r) => (lead && teammates.some(m=>m.id===r.actorId)) || r.actorId === actor);
   const alert = (r: Reservation) =>
     r.status === "Reserved" && r.expires - now <= HOUR
       ? "expiry"
@@ -322,7 +332,7 @@ export function Team({
                 <option value="">
                   {t("All teammates", "كل أعضاء الفريق")}
                 </option>
-                {actors.map((a) => (
+                {teammates.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name[ar ? 1 : 0]}
                   </option>
@@ -375,7 +385,7 @@ export function Team({
                 {stores[r.draft.store][ar ? 1 : 0]}
               </small>
               <small>
-                {userName(r.actorId, ar)} · {t("Created", "أُنشئ")}{" "}
+                {displayName(r.actorId)} · {t("Created", "أُنشئ")}{" "}
                 {dateText(r.created, ar)}
               </small>
               {r.status === "Reserved" && <strong>{remaining(r)}</strong>}
@@ -437,7 +447,7 @@ export function Team({
             t={t}
           />
           <p>
-            {t("Responsible", "المسؤول")}: {userName(detail.actorId, ar)}
+            {t("Responsible", "المسؤول")}: {displayName(detail.actorId)}
           </p>
           <p>
             {t("Created", "أُنشئ")}: {dateText(detail.created, ar)}

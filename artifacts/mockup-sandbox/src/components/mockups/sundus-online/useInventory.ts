@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { type Draft } from "./data";
+import { membersFor } from "./members";
 import { HOUR, inventoryFor, seed, transition, type Command } from "./workflow";
 
 export function useInventory() {
@@ -46,6 +47,7 @@ export function useInventory() {
     return run({ kind: "create", draft, token, actor });
   };
   return {
+    members: membersFor(state),
     inventory: inventoryFor(state),
     records: state.records,
     activities: state.activities,

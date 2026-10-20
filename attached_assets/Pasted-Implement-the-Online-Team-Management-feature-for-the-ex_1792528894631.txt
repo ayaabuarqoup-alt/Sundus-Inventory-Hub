@@ -1,0 +1,115 @@
+Implement the **Online Team Management** feature for the existing Sundus Stock application.
+
+## Important constraints
+- This is a **frontend-only implementation** using mock data and local state.
+- Do NOT modify the backend, database schema, SQL migrations, seed data, authentication, APIs, or existing backend logic.
+- Preserve all existing features, screens, workflows, design tokens, and role permissions.
+- Do not rebuild the application from scratch.
+- Follow the existing olive, cream, and dark brown design system.
+- Support English (LTR) and Arabic (RTL), including responsive desktop and mobile layouts.
+- Follow the existing project structure and coding conventions.
+
+## 1. Role permissions
+
+**Online Lead**
+- Can view and manage the Online Team assigned to them.
+- Can add new Online Agents.
+- Can edit an agent's basic contact information.
+- Can deactivate and reactivate agents in their team.
+- Cannot add another Online Lead or Owner.
+- Cannot change an agent's role or their own role.
+- Cannot manage Owner accounts or users outside their team.
+
+**Online Agent**
+- Cannot access Online Team Management.
+- Must not see the Online Team navigation item or its management actions.
+
+**Owner**
+- If the application already has an Owner interface and user-management screen, preserve its existing permissions. Do not build unrelated Owner functionality as part of this task.
+
+Enforce these permissions in the frontend navigation and action handlers, not just by hiding buttons.
+
+## 2. Online Team screen
+
+Add an **Online Team** entry to the Online Lead's navigation.
+
+Create a team management screen containing:
+- Page title: “Online Team” / “فريق الأونلاين”
+- A clear “Add Online Agent” / “إضافة موظف أونلاين” button.
+- Team member list or table with:
+  - Agent name
+  - Role
+  - Email and/or phone number
+  - Account status: Active, Inactive, or Invitation Pending
+  - Date added
+  - Added by
+  - Available actions, depending on permissions
+- Search by name or contact information.
+- Filter by account status.
+- Useful loading, empty, and error states consistent with the existing UI.
+- A responsive layout that works well on mobile without horizontal overflow.
+
+Use mock team members and mock data consistent with the existing application's style. Do not invent real employee details.
+
+## 3. Add Online Agent flow
+
+When the Online Lead selects “Add Online Agent,” open a modal, drawer, or dedicated form consistent with the current design.
+
+Include:
+- Full name — required
+- Email — required if email is the chosen contact method
+- Phone number — optional, or required if phone is the chosen contact method
+- Optional notes
+- Role — fixed to `online_agent`, displayed but not editable
+
+Validate required fields and invalid contact information. Display clear inline validation messages in both languages.
+
+Before creating the agent, show a review or confirmation step if that fits the existing reservation and form patterns.
+
+After confirmation:
+- Add the new agent to the mock team list immediately.
+- Set their status to **Invitation Pending**.
+- Show a success message explaining that the agent was added to the mock team.
+- Do NOT claim an actual invitation was sent. Do not send email or SMS or create real authentication credentials.
+- Update the relevant mock activity log entry.
+
+Prevent duplicate mock entries when the user double-clicks the confirmation button.
+
+## 4. Edit and deactivate agents
+
+For agents belonging to the Online Lead's team:
+- Allow editing their name and contact information.
+- Allow deactivation and reactivation.
+- Show a confirmation dialog before deactivating an agent.
+- Display the current status clearly.
+- Prevent deactivated agents from being treated as active team members in the UI.
+
+Do not allow changing the agent's role, promoting them to Online Lead, or managing users outside the Online Lead's permissions.
+
+If an agent has existing reservations or orders, preserve those records and their history when the agent is deactivated. Do not delete the agent or their historical activity.
+
+## 5. Activity log integration
+
+Integrate this feature with the existing **Online Lead Activity Log**.
+
+Record the following mock events:
+- Online Agent added
+- Agent details updated
+- Agent deactivated
+- Agent reactivated
+
+Each event should include the acting user, affected agent, timestamp, and a short description. Include a reason where appropriate if the existing activity-log design supports it.
+
+Ensure the new events appear immediately in the existing lead-only activity log and respect its existing filters and bilingual presentation.
+
+Online Agents must not gain access to the team activity log through this feature.
+
+## 6. Localization and UI states
+
+Provide complete English and Arabic translations for:
+- Navigation and page titles
+- Buttons and form labels
+- Validation errors
+- Status labels
+- Confirmation dialogs
+- Success and

@@ -1,4 +1,16 @@
 @import "../sundus/_group.css";
+.online .member-list { display: grid; gap: 12px; }
+.online .member-card { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto; gap:20px; align-items:center; padding:22px; border:1px solid var(--line); border-radius:16px; background:var(--cream); overflow-wrap:anywhere; }
+.online .member-card h3 { margin:8px 0; }
+.online .member-card small { display:block; }
+.online .member-card .row { flex-wrap:wrap; }
+.online .member-dialog { width:min(640px,calc(100% - 32px)); max-height:85dvh; overflow:auto; border:1px solid var(--line); border-radius:24px; padding:28px; background:var(--cream); color:var(--ink); }
+.online .member-dialog::backdrop { background:rgb(48 42 31 / .5); }
+.online .member-dialog textarea { min-height:80px; padding:12px; font:inherit; background:var(--cream); border:1px solid var(--line); border-radius:12px; }
+.online .member-dialog button,.online .member-dialog input,.online .member-dialog select,.online .member-list button { min-height:48px; }
+.online .member-dialog :focus-visible { outline:3px solid var(--olive); outline-offset:3px; }
+.online .member-dialog .row { flex-wrap:wrap; }
+@media(max-width:767px) { .online .member-card { grid-template-columns:minmax(0,1fr); } }
 .online .team-nav {
   display: flex;
   gap: 10px;

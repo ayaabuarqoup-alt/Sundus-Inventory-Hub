@@ -32,3 +32,9 @@ Online workflow distinctions: creation means Reserved (awaiting customer confirm
 **Why:** The user's remaining-features brief explicitly distinguishes reservation holds from confirmed orders and requires role-scoped management.
 
 **How to apply:** Preserve these business rules in future backend implementation, including exactly-once release on expiry/cancellation and no unconfirmed-reservation expiry for confirmed orders.
+
+Online leads may manage only online agents assigned to their own team, never owners, other leads, themselves, or outsiders. Adding an agent creates Invitation Pending in the mock frontend, not an actual sent invitation. Deactivation must retain all orders and history. The explicit Online Team navigation requirement extends the earlier three-screen limit for the lead.
+
+**Why:** The user's team-management brief requires scoped account management without authentication or messaging integration.
+
+**How to apply:** Keep permissions in action handlers as well as navigation, exclude inactive/pending members from active demo identities, and do not silently activate a pending invitation through reactivation.

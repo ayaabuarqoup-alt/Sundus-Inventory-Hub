@@ -6,6 +6,8 @@ import { Reserve } from "./Reserve";
 import { Team, ActivityLog } from "./Team";
 import { useInventory } from "./useInventory";
 import { actors } from "./workflow";
+import { activeActors, isLead, safeScreen } from "./members";
+import { MemberManagement } from "./MemberManagement";
 import { dateText } from "./ui";
 import { type Draft } from "./data";
 
@@ -15,7 +17,7 @@ export function OnlineTeam() {
   );
   const [actor, setActor] = useState<string>(actors[0].id);
   const [screen, setScreen] = useState<
-    "stock" | "reserve" | "team" | "activity"
+    "stock" | "reserve" | "team" | "activity" | "management"
   >("stock");
   const [stockState, setStockState] = useState("normal");
   const [scenario, setScenario] = useState("normal");
@@ -24,11 +26,17 @@ export function OnlineTeam() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [token, setToken] = useState("");
   const [flow, setFlow] = useState(0);
-  const { inventory, records, activities, now, advance, run, commit } =
+  const { inventory, records, activities, members, now, advance, run, commit } =
     useInventory();
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const offline = mockOffline || realOffline;
-  const lead = actors.find((a) => a.id === actor)?.role === "lead";
+  const lead = isLead(members,actor);
+  useEffect(() => {
+    if (safeScreen(screen,members,actor) !== screen) setScreen("stock");
+    if (!activeActors(members).some(m=>m.id===actor)) {
+      setActor(activeActors(members)[0]?.id ?? ""); setScreen("stock");
+    }
+  },[members,actor,screen]);
   useEffect(() => {
     const update = () => setRealOffline(!navigator.onLine);
     window.addEventListener("online", update);
@@ -53,6 +61,7 @@ export function OnlineTeam() {
     setScreen("reserve");
   };
   const switchActor = (id: string) => {
+    if (!activeActors(members).some(m=>m.id===id)) return;
     setActor(id);
     setScreen("stock");
     setFlow((n) => n + 1);
@@ -152,6 +161,11 @@ export function OnlineTeam() {
               : t("My reservations", "حجوزاتي")}
           </button>
           {lead && (
+            <button className={screen === "management" ? "active" : ""} onClick={()=>setScreen("management")}>
+              {t("Online Team", "فريق الأونلاين")}
+            </button>
+          )}
+          {lead && (
             <button
               className={screen === "activity" ? "active" : ""}
               onClick={() => setScreen("activity")}
@@ -207,6 +221,7 @@ export function OnlineTeam() {
         )}
         {screen === "team" && (
           <Team
+            members={members}
             key={actor}
             records={records}
             entries={activities}
@@ -219,8 +234,13 @@ export function OnlineTeam() {
           />
         )}
         {screen === "activity" && lead && (
-          <ActivityLog entries={activities} ar={ar} t={t} />
+          <ActivityLog members={members.filter(m=>m.team===members.find(a=>a.id===actor)?.team)} entries={activities.filter(e=>{
+            const team = members.find(a=>a.id===actor)?.team;
+            const affected = members.find(m=>m.id===e.ref) ?? members.find(m=>m.id===records.find(r=>r.id===e.ref)?.actorId);
+            return affected?.team === team;
+          })} ar={ar} t={t} />
         )}
+        {screen === "management" && lead && <MemberManagement key={actor} members={members} actor={actor} ar={ar} t={t} offline={offline} run={run}/>}
       </main>
       <footer className="review">
         <strong>
@@ -232,10 +252,10 @@ export function OnlineTeam() {
         <label>
           {t("Demo role / teammate", "الدور التجريبي / الموظف")}
           <select value={actor} onChange={(e) => switchActor(e.target.value)}>
-            {actors.map((a) => (
+            {activeActors(members).map((a) => (
               <option value={a.id} key={a.id}>
                 {a.name[ar ? 1 : 0]} ·{" "}
-                {a.role === "lead"
+                {a.role === "online_lead"
                   ? t("Online lead", "مسؤول المبيعات الإلكترونية")
                   : t("Online agent", "موظف المبيعات الإلكترونية")}
               </option>

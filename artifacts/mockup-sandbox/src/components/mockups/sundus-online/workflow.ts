@@ -1,3 +1,4 @@
+import { activeActors, manageMember, membersFor, seedMembers, type Member, type MemberAction, type MemberCommand } from "./members";
 import {
   initialInventory,
   products,
@@ -11,9 +12,9 @@ import {
 
 export const HOUR = 3600000;
 export const actors = [
-  { id: "agent-lina", name: ["Lina Nasser", "لينا ناصر"], role: "agent" },
-  { id: "agent-omar", name: ["Omar Khalil", "عمر خليل"], role: "agent" },
-  { id: "lead-dalia", name: ["Dalia Salim", "داليا سليم"], role: "lead" },
+  { id: "agent-lina", name: ["Lina Nasser · fictional", "لينا ناصر · وهمية"], role: "agent" },
+  { id: "agent-omar", name: ["Omar Khalil · fictional", "عمر خليل · وهمي"], role: "agent" },
+  { id: "lead-dalia", name: ["Dalia Salim · fictional", "داليا سليم · وهمية"], role: "lead" },
 ] as const;
 export type Action =
   | "created"
@@ -26,17 +27,22 @@ export type Action =
 export type Activity = {
   id: string;
   ref: string;
-  action: Action;
+  action: Action | MemberAction;
+  actorName?: string[];
+  affectedName?: string[];
+  description?: [string,string];
   user: string;
   time: number;
   reason?: string;
 };
 export type State = {
+  members?: Member[];
   baseline: Inventory[];
   records: Reservation[];
   activities: Activity[];
 };
 export type Command =
+  | MemberCommand
   | { kind: "tick" }
   | { kind: "create"; actor: string; draft: Draft; token: string }
   | {
@@ -78,6 +84,7 @@ function event(
         user,
         time,
         reason,
+        actorName: membersFor(state).find(m => m.id === user)?.name.slice(),
       },
     ],
   };
@@ -124,7 +131,9 @@ export function transition(
 ): { state: State; error?: string; record?: Reservation } {
   let state = reconcile(input, now);
   if (command.kind === "tick") return { state };
-  if (!actors.some((a) => a.id === command.actor))
+  if (command.kind === "member") return manageMember(state, command, now);
+  const member = activeActors(membersFor(state)).find(a => a.id === command.actor);
+  if (!member)
     return { state, error: "permission" };
   if (command.kind === "create") {
     const duplicate = state.records.find((r) => r.token === command.token);
@@ -161,7 +170,7 @@ export function transition(
     return { state, record };
   }
   const r = state.records.find((item) => item.id === command.id);
-  if (!r || !canManage(command.actor, r)) return { state, error: "permission" };
+  if (!r || !(r.actorId === member.id || (member.role === "online_lead" && membersFor(state).some(m => m.id === r.actorId && m.team === member.team)))) return { state, error: "permission" };
   if (!eligible(r, command.action, now)) return { state, error: "transition" };
   const reason = command.reason?.trim();
   if (["extended", "cancelled"].includes(command.action) && !reason)
@@ -198,6 +207,7 @@ export function seed(now: number): State {
     })),
     records: [],
     activities: [],
+    members: seedMembers(now),
   };
   const statuses: Status[] = [
     "Reserved",
