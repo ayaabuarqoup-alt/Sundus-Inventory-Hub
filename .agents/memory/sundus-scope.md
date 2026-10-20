@@ -26,3 +26,9 @@ The online-team frontend brief supersedes the earlier 24-hour hold default: new 
 **Why:** The user explicitly narrowed their assigned responsibility and changed the default in the online-team brief.
 
 **How to apply:** Use six hours in new online flows and their review/confirmation copy. Do not change the supplied database defaults or implement backend/auth integration without later authorization.
+
+Online workflow distinctions: creation means Reserved (awaiting customer confirmation), not Confirmed. Only unconfirmed Reserved entries expire automatically or can be extended; each extension adds six hours to the existing expiry and requires a reason. Cancellation also requires a reason. Agents manage their own reservations; leads manage the whole online team and alone see its activity log.
+
+**Why:** The user's remaining-features brief explicitly distinguishes reservation holds from confirmed orders and requires role-scoped management.
+
+**How to apply:** Preserve these business rules in future backend implementation, including exactly-once release on expiry/cancellation and no unconfirmed-reservation expiry for confirmed orders.

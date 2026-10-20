@@ -1,18 +1,308 @@
-import {useEffect,useState} from 'react';
-import {Package,Wifi,WifiOff,Bookmark} from 'lucide-react';
-import './online.css';
-import {Stock} from './Stock';
-import {Reserve} from './Reserve';
-import {useInventory} from './useInventory';
-import {type Draft} from './data';
-export function OnlineTeam(){
- const [ar,setAr]=useState(()=>new URLSearchParams(location.search).get('lang')==='ar');
- const [role,setRole]=useState('online_agent');const [screen,setScreen]=useState<'stock'|'reserve'>('stock');
- const [stockState,setStockState]=useState('normal');const [scenario,setScenario]=useState('normal');const [mockOffline,setMockOffline]=useState(false);const [realOffline,setRealOffline]=useState(!navigator.onLine);
- const [draft,setDraft]=useState<Draft|null>(null);const [token,setToken]=useState('');const [flow,setFlow]=useState(0);
- const {inventory,records,commit}=useInventory();const t=(en:string,arabic:string)=>ar?arabic:en;const offline=mockOffline||realOffline;
- useEffect(()=>{const update=()=>setRealOffline(!navigator.onLine);window.addEventListener('online',update);window.addEventListener('offline',update);return()=>{window.removeEventListener('online',update);window.removeEventListener('offline',update)}},[]);
- const begin=(product:number,store:number,qty:string)=>{setDraft({product,store,qty,customerId:'',name:'',contact:'',conversation:''});setToken(crypto.randomUUID());setFlow(n=>n+1);setScreen('reserve')};
- return <div className="sundus online" dir={ar?'rtl':'ltr'} lang={ar?'ar':'en'}><header><div className="brand"><span className="brandmark"><Package size={25}/></span><span>{t('sundus','سندس')}<small style={{display:'block',fontSize:10,letterSpacing:2}}>{t('STOCK, TOGETHER','المخزون يجمعنا')}</small></span></div><div className="nav-current">{t('Online team / ','الفريق الإلكتروني / ')}{screen==='stock'?t('Stock','المخزون'):t('Reserve','الحجز')}</div><div className="row"><span className="chip connection">{offline?<WifiOff size={14}/>:<Wifi size={14}/>} {offline?t('Offline','غير متصل'):t('Local demo','تجربة محلية')}</span><button onClick={()=>{setAr(!ar);const url=new URL(location.href);url.searchParams.set('lang',ar?'en':'ar');history.replaceState({},'',url)}}>{ar?'English':'العربية'}</button></div></header><main><div className="pagehead"><div className="eyebrow">{t('Sundus Home & Living','سندس للمنزل والحياة')} / {role==='online_agent'?t('Online agent','موظف المبيعات الإلكترونية'):t('Online lead','مسؤول المبيعات الإلكترونية')}</div><h1>{screen==='stock'?t('A little clarity. More in stock.','المخزون واضح. والعمل أسهل.'):t('A promise you can keep.','وعد يمكنك الوفاء به.')}</h1><p>{t('Four stores. One team. Everything in its place.','أربعة فروع. فريق واحد. كل شيء في مكانه.')}</p></div><div className="note demo-notice"><span><strong>{t('FRONTEND DEMO','تجربة واجهة فقط')}</strong> · {t('Fictional data. No real orders, messages or saved customer records. Resets on reload.','بيانات وهمية. لا طلبات أو رسائل أو سجلات زبائن حقيقية. تُصفّر عند إعادة التحميل.')}</span><span className="chip"><Bookmark size={14}/>{records.length} {t('created this session','حجز في هذه الجلسة')}</span></div>{offline&&<div className="note warning" role="status" style={{marginBottom:20}}>{t('Offline. Browsing and drafting are available; confirming is blocked.','غير متصل. يمكنك التصفح وإعداد المسودة؛ التأكيد محظور.')}</div>}{screen==='stock'?<>{draft&&<div className="row" style={{marginBottom:20}}><button onClick={()=>setScreen('reserve')}>{t('Continue reservation draft','متابعة مسودة الحجز')}</button></div>}<Stock inventory={inventory} ar={ar} t={t} onReserve={begin} state={stockState} reset={()=>setStockState('normal')}/></>:draft&&<Reserve key={flow} draft={draft} setDraft={setDraft} inventory={inventory} ar={ar} t={t} offline={offline} scenario={scenario} onStock={()=>{setScreen('stock');if(records.some(r=>r.id&&r.draft===draft))setDraft(null)}} onAnother={()=>begin(draft.product,draft.store,'1')} commit={()=>{const result=commit(draft,token,offline,scenario);return result}}/>}</main><footer className="review"><strong>{t('PROTOTYPE REVIEW · NOT PRODUCT NAVIGATION','مراجعة النموذج · ليست قائمة التطبيق')}</strong><label>{t('Demo role','الدور التجريبي')}<select value={role} onChange={e=>setRole(e.target.value)}><option value="online_agent">{t('Online agent','موظف المبيعات الإلكترونية')}</option><option value="online_lead">{t('Online lead','مسؤول المبيعات الإلكترونية')}</option></select></label><label>{t('Stock view only','عرض المخزون فقط')}<select value={stockState} onChange={e=>setStockState(e.target.value)}>{[['normal','Normal','عادي'],['loading','Loading','تحميل'],['empty','Empty','فارغ'],['error','Error','خطأ']].map(([v,en,a])=><option key={v} value={v}>{t(en,a)}</option>)}</select></label><label>{t('Confirmation only','التأكيد فقط')}<select value={scenario} onChange={e=>setScenario(e.target.value)}>{[['normal','Normal','عادي'],['conflict','Stock conflict','تعارض المخزون'],['error','Submit error','خطأ الإرسال']].map(([v,en,a])=><option key={v} value={v}>{t(en,a)}</option>)}</select></label><button aria-pressed={mockOffline} onClick={()=>setMockOffline(!mockOffline)}>{mockOffline?t('Reconnect · demo','إعادة الاتصال · تجربة'):t('Simulate offline','محاكاة عدم الاتصال')}</button><span>{t('Both roles share the same stock and reservation flow.','كلا الدورين يستخدمان نفس مسار المخزون والحجز.')}</span></footer></div>;
+import { useEffect, useState } from "react";
+import { Package, Wifi, WifiOff } from "lucide-react";
+import "./online.css";
+import { Stock } from "./Stock";
+import { Reserve } from "./Reserve";
+import { Team, ActivityLog } from "./Team";
+import { useInventory } from "./useInventory";
+import { actors } from "./workflow";
+import { dateText } from "./ui";
+import { type Draft } from "./data";
+
+export function OnlineTeam() {
+  const [ar, setAr] = useState(
+    () => new URLSearchParams(location.search).get("lang") === "ar",
+  );
+  const [actor, setActor] = useState<string>(actors[0].id);
+  const [screen, setScreen] = useState<
+    "stock" | "reserve" | "team" | "activity"
+  >("stock");
+  const [stockState, setStockState] = useState("normal");
+  const [scenario, setScenario] = useState("normal");
+  const [mockOffline, setMockOffline] = useState(false);
+  const [realOffline, setRealOffline] = useState(!navigator.onLine);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [token, setToken] = useState("");
+  const [flow, setFlow] = useState(0);
+  const { inventory, records, activities, now, advance, run, commit } =
+    useInventory();
+  const t = (en: string, arabic: string) => (ar ? arabic : en);
+  const offline = mockOffline || realOffline;
+  const lead = actors.find((a) => a.id === actor)?.role === "lead";
+  useEffect(() => {
+    const update = () => setRealOffline(!navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  const begin = (product: number, store: number, qty: string) => {
+    setDraft({
+      product,
+      store,
+      qty,
+      customerId: "",
+      name: "",
+      contact: "",
+      conversation: "",
+    });
+    setToken(crypto.randomUUID());
+    setFlow((n) => n + 1);
+    setScreen("reserve");
+  };
+  const switchActor = (id: string) => {
+    setActor(id);
+    setScreen("stock");
+    setFlow((n) => n + 1);
+    setToken(crypto.randomUUID());
+    if (records.some((r) => r.draft === draft)) setDraft(null);
+  };
+  return (
+    <div
+      className="sundus online"
+      dir={ar ? "rtl" : "ltr"}
+      lang={ar ? "ar" : "en"}
+    >
+      <header>
+        <div className="brand">
+          <span className="brandmark">
+            <Package size={25} />
+          </span>
+          <span>
+            {t("sundus", "سندس")}
+            <small style={{ display: "block", fontSize: 10, letterSpacing: 2 }}>
+              {t("STOCK, TOGETHER", "المخزون يجمعنا")}
+            </small>
+          </span>
+        </div>
+        <div className="nav-current">
+          {t("Online team", "الفريق الإلكتروني")}
+        </div>
+        <div className="row">
+          <span className="chip connection">
+            {offline ? <WifiOff size={14} /> : <Wifi size={14} />}{" "}
+            {offline
+              ? t("Offline", "غير متصل")
+              : t("Local demo", "تجربة محلية")}
+          </span>
+          <button
+            onClick={() => {
+              setAr(!ar);
+              const url = new URL(location.href);
+              url.searchParams.set("lang", ar ? "en" : "ar");
+              history.replaceState({}, "", url);
+            }}
+          >
+            {ar ? "English" : "العربية"}
+          </button>
+        </div>
+      </header>
+      <main>
+        <div className="pagehead">
+          <div className="eyebrow">
+            {t("Sundus Home & Living", "سندس للمنزل والحياة")} /{" "}
+            {lead
+              ? t("Online lead", "مسؤول المبيعات الإلكترونية")
+              : t("Online agent", "موظف المبيعات الإلكترونية")}
+          </div>
+          <h1>
+            {screen === "stock"
+              ? t(
+                  "A little clarity. More in stock.",
+                  "المخزون واضح. والعمل أسهل.",
+                )
+              : t("A promise you can keep.", "وعد يمكنك الوفاء به.")}
+          </h1>
+          <p>
+            {t(
+              "Four stores. One team. Everything in its place.",
+              "أربعة فروع. فريق واحد. كل شيء في مكانه.",
+            )}
+          </p>
+        </div>
+        <div className="note demo-notice">
+          <span>
+            <strong>{t("FRONTEND DEMO", "تجربة واجهة فقط")}</strong> ·{" "}
+            {t(
+              "Fictional data. No real orders or messages. Memory only; resets on reload.",
+              "بيانات وهمية. لا طلبات أو رسائل حقيقية. في الذاكرة فقط؛ تُصفّر عند إعادة التحميل.",
+            )}
+          </span>
+        </div>
+        <nav
+          className="team-nav"
+          aria-label={t("Online team navigation", "تنقل الفريق الإلكتروني")}
+        >
+          <button
+            className={
+              screen === "stock" || screen === "reserve" ? "active" : ""
+            }
+            onClick={() => setScreen("stock")}
+          >
+            {t("Stock", "المخزون")}
+          </button>
+          <button
+            className={screen === "team" ? "active" : ""}
+            onClick={() => setScreen("team")}
+          >
+            {lead
+              ? t("Team reservations", "حجوزات الفريق")
+              : t("My reservations", "حجوزاتي")}
+          </button>
+          {lead && (
+            <button
+              className={screen === "activity" ? "active" : ""}
+              onClick={() => setScreen("activity")}
+            >
+              {t("Activity log", "سجل النشاط")}
+            </button>
+          )}
+        </nav>
+        {offline && (
+          <p className="note warning" role="status">
+            {t(
+              "Offline. Browsing and drafting remain available; changes are blocked. Local expiry still runs.",
+              "غير متصل. التصفح والمسودات متاحة؛ التغييرات محظورة. يستمر الانتهاء المحلي.",
+            )}
+          </p>
+        )}
+        {screen === "stock" && (
+          <>
+            {draft && (
+              <div className="row" style={{ marginBottom: 20 }}>
+                <button onClick={() => setScreen("reserve")}>
+                  {t("Continue reservation draft", "متابعة مسودة الحجز")}
+                </button>
+              </div>
+            )}
+            <Stock
+              inventory={inventory}
+              ar={ar}
+              t={t}
+              onReserve={begin}
+              state={stockState}
+              reset={() => setStockState("normal")}
+            />
+          </>
+        )}
+        {screen === "reserve" && draft && (
+          <Reserve
+            key={flow}
+            draft={draft}
+            setDraft={setDraft}
+            inventory={inventory}
+            ar={ar}
+            t={t}
+            offline={offline}
+            scenario={scenario}
+            onStock={() => {
+              setScreen("stock");
+              if (records.some((r) => r.draft === draft)) setDraft(null);
+            }}
+            onAnother={() => begin(draft.product, draft.store, "1")}
+            commit={() => commit(draft, token, offline, scenario, actor)}
+          />
+        )}
+        {screen === "team" && (
+          <Team
+            key={actor}
+            records={records}
+            entries={activities}
+            actor={actor}
+            ar={ar}
+            t={t}
+            now={now}
+            offline={offline}
+            run={run}
+          />
+        )}
+        {screen === "activity" && lead && (
+          <ActivityLog entries={activities} ar={ar} t={t} />
+        )}
+      </main>
+      <footer className="review">
+        <strong>
+          {t(
+            "PROTOTYPE REVIEW · NOT PRODUCT NAVIGATION",
+            "مراجعة النموذج · ليست قائمة التطبيق",
+          )}
+        </strong>
+        <label>
+          {t("Demo role / teammate", "الدور التجريبي / الموظف")}
+          <select value={actor} onChange={(e) => switchActor(e.target.value)}>
+            {actors.map((a) => (
+              <option value={a.id} key={a.id}>
+                {a.name[ar ? 1 : 0]} ·{" "}
+                {a.role === "lead"
+                  ? t("Online lead", "مسؤول المبيعات الإلكترونية")
+                  : t("Online agent", "موظف المبيعات الإلكترونية")}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Stock view only", "عرض المخزون فقط")}
+          <select
+            value={stockState}
+            onChange={(e) => setStockState(e.target.value)}
+          >
+            {[
+              ["normal", "Normal", "عادي"],
+              ["loading", "Loading", "تحميل"],
+              ["empty", "Empty", "فارغ"],
+              ["error", "Error", "خطأ"],
+            ].map(([v, en, a]) => (
+              <option key={v} value={v}>
+                {t(en, a)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Creation simulation", "محاكاة الإنشاء")}
+          <select
+            value={scenario}
+            onChange={(e) => setScenario(e.target.value)}
+          >
+            {[
+              ["normal", "Normal", "عادي"],
+              ["conflict", "Stock conflict", "تعارض المخزون"],
+              ["error", "Submit error", "خطأ الإرسال"],
+            ].map(([v, en, a]) => (
+              <option key={v} value={v}>
+                {t(en, a)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          aria-pressed={mockOffline}
+          onClick={() => setMockOffline(!mockOffline)}
+        >
+          {mockOffline
+            ? t("Reconnect · demo", "إعادة الاتصال · تجربة")
+            : t("Simulate offline", "محاكاة عدم الاتصال")}
+        </button>
+        <div className="demo-clock">
+          <strong>{t("Demo clock", "الساعة التجريبية")}</strong>
+          <span>{dateText(now, ar)}</span>
+          <button onClick={() => advance(1)}>
+            {t("Advance demo time +1h", "تقديم وقت التجربة +١ ساعة")}
+          </button>
+          <button onClick={() => advance(6)}>
+            {t("Advance demo time +6h", "تقديم وقت التجربة +٦ ساعات")}
+          </button>
+          <small>
+            {t(
+              "Device time + demo offset. No background server jobs.",
+              "وقت الجهاز + تقديم تجريبي. لا مهام خادم خلفية.",
+            )}
+          </small>
+        </div>
+      </footer>
+    </div>
+  );
 }
 export default OnlineTeam;

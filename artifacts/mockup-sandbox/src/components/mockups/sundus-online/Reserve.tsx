@@ -1,35 +1,386 @@
-import {useState} from 'react';
-import {Check,Clock,ArrowLeft,AlertCircle} from 'lucide-react';
-import {products,stores,customers,conversations,validQuantity,type Draft,type Inventory,type Reservation} from './data';
-import {Fresh,Summary,dateText,type T} from './ui';
-type Props={draft:Draft;setDraft:(d:Draft)=>void;inventory:Inventory[];ar:boolean;t:T;offline:boolean;scenario:string;onStock:()=>void;onAnother:()=>void;commit:()=>{record?:Reservation;error?:string}};
-export function Reserve({draft,setDraft,inventory,ar,t,offline,scenario,onStock,onAnother,commit}:Props){
- const [step,setStep]=useState<'edit'|'review'|'done'>('edit');const [error,setError]=useState('');const [record,setRecord]=useState<Reservation>();
- const item=inventory.find(i=>i.product===draft.product&&i.store===draft.store)!;
- const change=(patch:Partial<Draft>)=>{setDraft({...draft,...patch});setError('')};
- const validate=()=>{if(!validQuantity(draft.qty,item.available))return 'quantity';if(!draft.name.trim()||!draft.contact.trim())return 'customer';return ''};
- const errors:Record<string,string>={quantity:t('Enter a positive whole quantity within current availability.','أدخل كمية صحيحة موجبة ضمن المخزون المتوفر حالياً.'),customer:t('Add a customer name and demo contact.','أضف اسم الزبون وبيانات تواصل تجريبية.'),offline:t('Offline: reconnect before confirming. Nothing was reserved.','غير متصل: أعد الاتصال قبل التأكيد. لم يتم الحجز.'),error:t('Simulated confirmation error. Nothing changed. Set confirmation simulation to Normal, then retry safely.','خطأ تأكيد تجريبي. لم يتغير شيء. اختر الحالة العادية ثم حاول مجدداً بأمان.'),conflict:t('Simulated stock conflict: nothing reserved. Edit the store or quantity, and set confirmation simulation to Normal to retry.','تعارض مخزون تجريبي: لم يتم الحجز. عدّل الفرع أو الكمية واختر حالة التأكيد العادية للمحاولة مجدداً.')};
- return <div className="split"><section className={`card ${step==='done'?'confirmation':''}`}>
- {step==='done'&&record?<><span className="iconbox"><Check size={30}/></span><h2>{t('Set aside. With care.','حجزناها بكل عناية.')}</h2><p className="muted">{t('Demo reservation','حجز تجريبي')} <b dir="ltr">{record.id}</b></p><Summary draft={record.draft} ar={ar} t={t}/><div className="note stack" style={{marginTop:20}}><strong>{t('Expires','ينتهي')} · {dateText(record.expires,ar)}</strong><span>{t('Created','أُنشئ')} · {dateText(record.created,ar)}</span><span>{t('Exactly six hours from creation. Local device time.','ست ساعات تماماً من وقت الإنشاء. حسب وقت الجهاز المحلي.')}</span></div><p style={{marginTop:20}}>{t('Mock stock has been updated in this page only. No real reservation was placed.','تم تحديث المخزون التجريبي في هذه الصفحة فقط. لم يُسجل حجز حقيقي.')}</p><div className="row form-actions"><button className="primary" onClick={onStock}>{t('Return to stock','العودة للمخزون')}</button><button onClick={onAnother}>{t('Create another','إنشاء حجز آخر')}</button></div></>:<>
- <button onClick={onStock}><ArrowLeft size={16}/>{t('Back to stock · keep draft','العودة للمخزون · حفظ المسودة')}</button><div className="spacer"/><div className="steps"><span className={step==='edit'?'current':''}>01 · {t('Details','التفاصيل')}</span><span className={step==='review'?'current':''}>02 · {t('Review','المراجعة')}</span><span>03 · {t('Confirmation','التأكيد')}</span></div>
- <h2>{step==='edit'?t('Keep it for your customer.','احجزها لزبونك.'):t('One last check.','تحقّق للمرة الأخيرة.')}</h2><div className="spacer"/>
- {error&&<div role="alert" className="note error row"><AlertCircle size={20}/>{errors[error]}</div>}
- {step==='edit'?<form onSubmit={e=>{e.preventDefault();const err=validate();setError(err);if(!err)setStep('review')}}>
- <label>{t('Product','الصنف')}<select value={draft.product} onChange={e=>change({product:Number(e.target.value)})}>{products.map(p=><option value={p.id} key={p.id}>{p.name[ar?1:0]} · {p.sku}</option>)}</select></label>
- <label>{t('Store','الفرع')}<select value={draft.store} onChange={e=>change({store:Number(e.target.value)})}>{stores.map((s,i)=><option value={i} key={s[0]}>{s[ar?1:0]}</option>)}</select></label>
- <div className="two"><label>{t('Quantity','الكمية')}<input required type="number" min="1" step="1" max={item.available} value={draft.qty} onChange={e=>change({qty:e.target.value})}/></label><div><strong>{item.available} {t('available','متوفر')}</strong><Fresh updated={item.updated} ar={ar} t={t}/></div></div>
- <label>{t('Customer','الزبون')}<select value={draft.customerId} onChange={e=>{const c=customers.find(c=>c.id===e.target.value);change({customerId:e.target.value,name:c?c.name[ar?1:0]:'',contact:c?.contact||'',conversation:''})}}><option value="">{t('Enter demo details manually','إدخال بيانات تجريبية يدوياً')}</option>{customers.map(c=><option key={c.id} value={c.id}>{c.name[ar?1:0]}</option>)}</select></label>
- <div className="two"><label>{t('Customer name','اسم الزبون')}<input required maxLength={80} readOnly={!!draft.customerId} value={draft.name} onChange={e=>change({name:e.target.value})}/></label><label>{t('Demo contact','التواصل التجريبي')}<input required maxLength={100} readOnly={!!draft.customerId} placeholder="name@example.invalid" value={draft.contact} onChange={e=>change({contact:e.target.value})}/></label></div>
- <label>{t('Associated conversation · optional','المحادثة المرتبطة · اختياري')}<select value={draft.conversation} onChange={e=>change({conversation:e.target.value})}><option value="">{t('No conversation linked','بدون محادثة مرتبطة')}</option>{conversations.filter(c=>c.customer===draft.customerId).map(c=><option key={c.id} value={`${c.channel} · ${c.id}`}>{c.channel} · {c.id}</option>)}</select><small>{t('Only conversations belonging to the selected demo customer appear. Manual customers have no existing conversations.','تظهر محادثات الزبون التجريبي المحدد فقط. الزبون اليدوي ليست لديه محادثات سابقة.')}</small></label>
- <p className="note">{t('Use fictional details only. Nothing is sent to Instagram or WhatsApp.','استخدم بيانات وهمية فقط. لا يُرسل شيء لإنستغرام أو واتساب.')}</p><button className="primary full form-actions" type="submit">{t('Review reservation','مراجعة الحجز')}</button></form>:<>
- <Summary draft={draft} ar={ar} t={t}/><p className="note" style={{marginTop:20}}>{t('Availability is checked again when you confirm. The six-hour hold starts only after confirmation.','يُفحص المتوفر مجدداً عند التأكيد. تبدأ مهلة الست ساعات بعد التأكيد فقط.')}</p>
- <div className="row form-actions"><button onClick={()=>{setStep('edit');setError('')}}>{t('Back / edit details','العودة / تعديل التفاصيل')}</button>
- <button className="primary" disabled={offline} onClick={()=>{
- const err=validate();if(err){setError(err);return}
- const result=commit();
- if(result.error)setError(result.error);
- else if(result.record){setRecord(result.record);setStep('done');setError('')}
- }}>{t('Confirm reservation · demo','تأكيد الحجز · تجريبي')}</button></div></>}
- </>}
- {offline&&<p className="note warning" style={{marginTop:20}}>{t('Offline: confirmation is blocked. Your draft is kept.','غير متصل: التأكيد محظور. مسودتك محفوظة.')}</p>}</section><aside className="card sage stack"><div className="eyebrow">{t('One small promise','وعد صغير')}</div><h2>{t('Check. Reserve. Relax.','تحقّق. احجز. اطمئن.')}</h2><p>{t('Available stock already leaves out reservations. No mental maths needed.','المتوفر لا يشمل الحجوزات. لا حاجة للحساب بنفسك.')}</p><div className="note row" style={{background:'var(--cream)'}}><Clock size={24}/><div><strong>{t('Held for 6 hours','حجز لمدة ٦ ساعات')}</strong><p>{t('Expiry is calculated at confirmation.','يُحسب وقت الانتهاء عند التأكيد.')}</p></div></div><p>{t('This demo holds data in memory only. Reloading resets the catalog, drafts and reservations.','تحتفظ هذه التجربة بالبيانات في الذاكرة فقط. إعادة تحميل الصفحة تعيد ضبط المخزون والمسودات والحجوزات.')}</p>{scenario!=='normal'&&<p className="note warning">{t('Confirmation simulation is active. No stock changes will occur until Normal is selected.','محاكاة التأكيد مفعلة. لن يتغير المخزون حتى اختيار الحالة العادية.')}</p>}</aside></div>;
+import { useState } from "react";
+import { Check, Clock, ArrowLeft, AlertCircle } from "lucide-react";
+import {
+  products,
+  stores,
+  customers,
+  conversations,
+  validQuantity,
+  type Draft,
+  type Inventory,
+  type Reservation,
+} from "./data";
+import { Fresh, Summary, dateText, type T } from "./ui";
+type Props = {
+  draft: Draft;
+  setDraft: (d: Draft) => void;
+  inventory: Inventory[];
+  ar: boolean;
+  t: T;
+  offline: boolean;
+  scenario: string;
+  onStock: () => void;
+  onAnother: () => void;
+  commit: () => { record?: Reservation; error?: string };
+};
+export function Reserve({
+  draft,
+  setDraft,
+  inventory,
+  ar,
+  t,
+  offline,
+  scenario,
+  onStock,
+  onAnother,
+  commit,
+}: Props) {
+  const [step, setStep] = useState<"edit" | "review" | "done">("edit");
+  const [error, setError] = useState("");
+  const [record, setRecord] = useState<Reservation>();
+  const item = inventory.find(
+    (i) => i.product === draft.product && i.store === draft.store,
+  )!;
+  const change = (patch: Partial<Draft>) => {
+    setDraft({ ...draft, ...patch });
+    setError("");
+  };
+  const validate = () => {
+    if (!validQuantity(draft.qty, item.available)) return "quantity";
+    if (!draft.name.trim() || !draft.contact.trim()) return "customer";
+    return "";
+  };
+  const errors: Record<string, string> = {
+    quantity: t(
+      "Enter a positive whole quantity within current availability.",
+      "أدخل كمية صحيحة موجبة ضمن المخزون المتوفر حالياً.",
+    ),
+    customer: t(
+      "Add a customer name and demo contact.",
+      "أضف اسم الزبون وبيانات تواصل تجريبية.",
+    ),
+    offline: t(
+      "Offline: reconnect before creating. Nothing was reserved.",
+      "غير متصل: أعد الاتصال قبل الإنشاء. لم يتم الحجز.",
+    ),
+    error: t(
+      "Simulated creation error. Nothing changed. Set Creation simulation to Normal, then retry safely.",
+      "خطأ إنشاء تجريبي. لم يتغير شيء. اختر الحالة العادية في محاكاة الإنشاء ثم حاول مجدداً بأمان.",
+    ),
+    conflict: t(
+      "Simulated stock conflict: nothing reserved. Edit the store or quantity, and set Creation simulation to Normal to retry.",
+      "تعارض مخزون تجريبي: لم يتم الحجز. عدّل الفرع أو الكمية واختر الحالة العادية في محاكاة الإنشاء للمحاولة مجدداً.",
+    ),
+  };
+  return (
+    <div className="split">
+      <section className={`card ${step === "done" ? "confirmation" : ""}`}>
+        {step === "done" && record ? (
+          <>
+            <span className="iconbox">
+              <Check size={30} />
+            </span>
+            <h2>{t("Set aside. With care.", "حجزناها بكل عناية.")}</h2>
+            <p className="muted">
+              {t("Demo reservation", "حجز تجريبي")} <b dir="ltr">{record.id}</b>
+            </p>
+            <p className="note">
+              {t(
+                "Created as Reserved, awaiting customer confirmation. Open reservations for the live status and order actions.",
+                "أُنشئ كمحجوز بانتظار تأكيد الزبون. افتح الحجوزات للحالة الحالية وإجراءات الطلب.",
+              )}
+            </p>
+            <Summary draft={record.draft} ar={ar} t={t} />
+            <div className="note stack" style={{ marginTop: 20 }}>
+              <strong>
+                {t("Initial expiry", "الانتهاء الأولي")} ·{" "}
+                {dateText(record.expires, ar)}
+              </strong>
+              <span>
+                {t("Created", "أُنشئ")} · {dateText(record.created, ar)}
+              </span>
+              <span>
+                {t(
+                  "Exactly six hours from creation, using the demo clock.",
+                  "ست ساعات تماماً من وقت الإنشاء، حسب الساعة التجريبية.",
+                )}
+              </span>
+            </div>
+            <p style={{ marginTop: 20 }}>
+              {t(
+                "Mock stock has been updated in this page only. No real reservation was placed.",
+                "تم تحديث المخزون التجريبي في هذه الصفحة فقط. لم يُسجل حجز حقيقي.",
+              )}
+            </p>
+            <div className="row form-actions">
+              <button className="primary" onClick={onStock}>
+                {t("Return to stock", "العودة للمخزون")}
+              </button>
+              <button onClick={onAnother}>
+                {t("Create another", "إنشاء حجز آخر")}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <button onClick={onStock}>
+              <ArrowLeft size={16} />
+              {t("Back to stock · keep draft", "العودة للمخزون · حفظ المسودة")}
+            </button>
+            <div className="spacer" />
+            <div className="steps">
+              <span className={step === "edit" ? "current" : ""}>
+                01 · {t("Details", "التفاصيل")}
+              </span>
+              <span className={step === "review" ? "current" : ""}>
+                02 · {t("Review", "المراجعة")}
+              </span>
+              <span>03 · {t("Reserved", "محجوز")}</span>
+            </div>
+            <h2>
+              {step === "edit"
+                ? t("Keep it for your customer.", "احجزها لزبونك.")
+                : t("One last check.", "تحقّق للمرة الأخيرة.")}
+            </h2>
+            <div className="spacer" />
+            {error && (
+              <div role="alert" className="note error row">
+                <AlertCircle size={20} />
+                {errors[error]}
+              </div>
+            )}
+            {step === "edit" ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const err = validate();
+                  setError(err);
+                  if (!err) setStep("review");
+                }}
+              >
+                <label>
+                  {t("Product", "الصنف")}
+                  <select
+                    value={draft.product}
+                    onChange={(e) =>
+                      change({ product: Number(e.target.value) })
+                    }
+                  >
+                    {products.map((p) => (
+                      <option value={p.id} key={p.id}>
+                        {p.name[ar ? 1 : 0]} · {p.sku}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("Store", "الفرع")}
+                  <select
+                    value={draft.store}
+                    onChange={(e) => change({ store: Number(e.target.value) })}
+                  >
+                    {stores.map((s, i) => (
+                      <option value={i} key={s[0]}>
+                        {s[ar ? 1 : 0]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="two">
+                  <label>
+                    {t("Quantity", "الكمية")}
+                    <input
+                      required
+                      type="number"
+                      min="1"
+                      step="1"
+                      max={item.available}
+                      value={draft.qty}
+                      onChange={(e) => change({ qty: e.target.value })}
+                    />
+                  </label>
+                  <div>
+                    <strong>
+                      {item.available} {t("available", "متوفر")}
+                    </strong>
+                    <Fresh updated={item.updated} ar={ar} t={t} />
+                  </div>
+                </div>
+                <label>
+                  {t("Customer", "الزبون")}
+                  <select
+                    value={draft.customerId}
+                    onChange={(e) => {
+                      const c = customers.find((c) => c.id === e.target.value);
+                      change({
+                        customerId: e.target.value,
+                        name: c ? c.name[ar ? 1 : 0] : "",
+                        contact: c?.contact || "",
+                        conversation: "",
+                      });
+                    }}
+                  >
+                    <option value="">
+                      {t(
+                        "Enter demo details manually",
+                        "إدخال بيانات تجريبية يدوياً",
+                      )}
+                    </option>
+                    {customers.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name[ar ? 1 : 0]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <div className="two">
+                  <label>
+                    {t("Customer name", "اسم الزبون")}
+                    <input
+                      required
+                      maxLength={80}
+                      readOnly={!!draft.customerId}
+                      value={draft.name}
+                      onChange={(e) => change({ name: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    {t("Demo contact", "التواصل التجريبي")}
+                    <input
+                      required
+                      maxLength={100}
+                      readOnly={!!draft.customerId}
+                      placeholder="name@example.invalid"
+                      value={draft.contact}
+                      onChange={(e) => change({ contact: e.target.value })}
+                    />
+                  </label>
+                </div>
+                <label>
+                  {t(
+                    "Associated conversation · optional",
+                    "المحادثة المرتبطة · اختياري",
+                  )}
+                  <select
+                    value={draft.conversation}
+                    onChange={(e) => change({ conversation: e.target.value })}
+                  >
+                    <option value="">
+                      {t("No conversation linked", "بدون محادثة مرتبطة")}
+                    </option>
+                    {conversations
+                      .filter((c) => c.customer === draft.customerId)
+                      .map((c) => (
+                        <option key={c.id} value={`${c.channel} · ${c.id}`}>
+                          {c.channel} · {c.id}
+                        </option>
+                      ))}
+                  </select>
+                  <small>
+                    {t(
+                      "Only conversations belonging to the selected demo customer appear. Manual customers have no existing conversations.",
+                      "تظهر محادثات الزبون التجريبي المحدد فقط. الزبون اليدوي ليست لديه محادثات سابقة.",
+                    )}
+                  </small>
+                </label>
+                <p className="note">
+                  {t(
+                    "Use fictional details only. Nothing is sent to Instagram or WhatsApp.",
+                    "استخدم بيانات وهمية فقط. لا يُرسل شيء لإنستغرام أو واتساب.",
+                  )}
+                </p>
+                <button className="primary full form-actions" type="submit">
+                  {t("Review reservation", "مراجعة الحجز")}
+                </button>
+              </form>
+            ) : (
+              <>
+                <Summary draft={draft} ar={ar} t={t} />
+                <p className="note" style={{ marginTop: 20 }}>
+                  {t(
+                    "Creating starts a six-hour Reserved hold, not a confirmed order. Confirm the customer’s order separately in reservations. Availability is checked again on creation.",
+                    "الإنشاء يبدأ حجزاً لمدة ست ساعات، وليس طلباً مؤكداً. أكّد طلب الزبون لاحقاً في الحجوزات. يُفحص المتوفر مجدداً عند الإنشاء.",
+                  )}
+                </p>
+                <div className="row form-actions">
+                  <button
+                    onClick={() => {
+                      setStep("edit");
+                      setError("");
+                    }}
+                  >
+                    {t("Back / edit details", "العودة / تعديل التفاصيل")}
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={offline}
+                    onClick={() => {
+                      const err = validate();
+                      if (err) {
+                        setError(err);
+                        return;
+                      }
+                      const result = commit();
+                      if (result.error) setError(result.error);
+                      else if (result.record) {
+                        setRecord(result.record);
+                        setStep("done");
+                        setError("");
+                      }
+                    }}
+                  >
+                    {t("Create reservation · demo", "إنشاء الحجز · تجريبي")}
+                  </button>
+                </div>
+              </>
+            )}
+          </>
+        )}
+        {offline && (
+          <p className="note warning" style={{ marginTop: 20 }}>
+            {t(
+              "Offline: creation is blocked. Your draft is kept.",
+              "غير متصل: الإنشاء محظور. مسودتك محفوظة.",
+            )}
+          </p>
+        )}
+      </section>
+      <aside className="card sage stack">
+        <div className="eyebrow">{t("One small promise", "وعد صغير")}</div>
+        <h2>{t("Check. Reserve. Relax.", "تحقّق. احجز. اطمئن.")}</h2>
+        <p>
+          {t(
+            "Available stock already leaves out reservations. No mental maths needed.",
+            "المتوفر لا يشمل الحجوزات. لا حاجة للحساب بنفسك.",
+          )}
+        </p>
+        <div className="note row" style={{ background: "var(--cream)" }}>
+          <Clock size={24} />
+          <div>
+            <strong>{t("Held for 6 hours", "حجز لمدة ٦ ساعات")}</strong>
+            <p>
+              {t(
+                "Expiry is calculated at creation using the demo clock. Confirm the order separately in reservations.",
+                "يُحسب الانتهاء عند الإنشاء حسب الساعة التجريبية. أكّد الطلب لاحقاً في الحجوزات.",
+              )}
+            </p>
+          </div>
+        </div>
+        <p>
+          {t(
+            "This demo holds data in memory only. Reloading resets the catalog, drafts and reservations.",
+            "تحتفظ هذه التجربة بالبيانات في الذاكرة فقط. إعادة تحميل الصفحة تعيد ضبط المخزون والمسودات والحجوزات.",
+          )}
+        </p>
+        {scenario !== "normal" && (
+          <p className="note warning">
+            {t(
+              "Creation simulation is active. No stock changes will occur until Normal is selected.",
+              "محاكاة الإنشاء مفعلة. لن يتغير المخزون حتى اختيار الحالة العادية.",
+            )}
+          </p>
+        )}
+      </aside>
+    </div>
+  );
 }

@@ -1,0 +1,156 @@
+# Sundus Stock — Complete the Remaining Online Team Frontend Features
+
+The previous implementation completed only these features:
+- Product search by name, SKU, or category.
+- Store filtering and requested-quantity availability checks.
+- Stock availability, reserved quantities, and freshness indicators.
+- Creating a reservation with customer selection and an optional Instagram/WhatsApp conversation.
+- A 6-hour reservation period.
+- Immediate mock stock availability updates.
+- Loading, empty, error, conflict, and offline states.
+- English and Arabic support.
+
+**The remaining six feature groups have NOT been implemented yet. Implement them now.**
+
+## Strict scope
+
+- Frontend only.
+- Use mock data and local frontend state.
+- Do not implement a backend, APIs, authentication, or database integration.
+- Do not modify the existing database or seed data.
+- Do not rebuild or replace the existing screens.
+- Preserve the current visual design and all completed features.
+- Only work on the Online Agent and Online Lead features.
+- Make all new interactions functional, not static mockup screens.
+
+## 1. Online Agent — My Reservations
+
+Create a functional My Reservations screen where the Online Agent can:
+
+- View their own reservations.
+- Search and filter reservations by status, store, and date.
+- Open reservation details.
+- See the customer, product, quantity, store, creation time, expiry time, and status.
+- Confirm an eligible reservation.
+- Extend an eligible unconfirmed reservation by exactly 6 additional hours, requiring a non-empty reason.
+- Cancel an eligible reservation, requiring a non-empty reason.
+- See the latest order status and activity.
+
+Use a development-only role switcher to demonstrate the Online Agent experience. Do not implement real authentication.
+
+## 2. Online Lead — Team Reservations
+
+Create a functional team dashboard for the Online Lead.
+
+The Online Lead must be able to:
+
+- View reservations from all online team members.
+- Identify the agent responsible for each reservation.
+- Filter by agent, store, status, and date.
+- Identify reservations approaching expiry and orders delayed in preparation or dispatch.
+- Open any eligible team reservation.
+- Extend an eligible reservation by 6 additional hours with a required reason.
+- Cancel an eligible reservation belonging to any team member with a required reason.
+- View order progress and recent activity.
+
+The Online Lead must also have access to the same stock search and reservation creation flow as the Online Agent.
+
+## 3. Reservation and Order Status Workflow
+
+Implement functional status transitions using mock data.
+
+Support these statuses:
+
+- `Reserved`: reservation created, awaiting customer confirmation.
+- `Confirmed`: the online team confirmed the customer's order.
+- `Preparing`: store staff are preparing the product.
+- `Sent`: the store marked the order as sent.
+- `Cancelled`: the reservation/order was cancelled.
+- `Expired`: the unconfirmed reservation expired.
+
+Provide a clear status timeline in reservation/order details.
+
+For demonstration purposes, allow the UI to simulate store status updates to `Preparing` and `Sent`. Clearly treat these as mock actions; do not build the store staff's actual feature or backend.
+
+Do not allow invalid status transitions. Confirmed orders must not be treated as unconfirmed reservations.
+
+## 4. Reservation Expiry Rules
+
+Implement the expiry behavior in frontend mock state:
+
+- A new reservation expires 6 hours after creation unless it is confirmed or validly extended.
+- Only unconfirmed reservations are eligible for automatic expiry.
+- An eligible extension adds exactly 6 hours to the existing expiry time.
+- Extending a reservation requires a reason.
+- Confirming a reservation prevents the unconfirmed-reservation expiry rule from cancelling it.
+- Expired or cancelled reservations cannot be extended or confirmed through ordinary actions.
+- When a reservation expires or is cancelled, update mock stock availability to release the reserved quantity.
+- Ensure the same reservation is not expired or released more than once.
+
+Display remaining time and clear warnings for reservations approaching expiry.
+
+Use a reliable frontend-only approach for expiry simulation. Do not create backend jobs or claim that mock data persists after reload.
+
+## 5. Activity Log
+
+Create an Online Lead activity log with mock entries for:
+
+- Reservation created.
+- Reservation confirmed.
+- Reservation extended.
+- Reservation cancelled.
+- Order moved to `Preparing`.
+- Order marked as `Sent`.
+- Reservation expired.
+
+Each activity entry must include:
+
+- Action.
+- Reservation/order reference.
+- User who performed the action.
+- Timestamp.
+- Reason when applicable.
+
+Record activity whenever a user performs one of these actions in the UI. Update the log immediately and support filtering by action, user, and date.
+
+Online Agents should not have access to the team-wide activity log.
+
+## 6. Review Both Roles and Localization
+
+Ensure the Online Agent and Online Lead experiences are distinct.
+
+Online Agent:
+- Own reservations and permitted actions only.
+- No team-wide reservation management.
+- No team-wide activity log.
+
+Online Lead:
+- Team-wide reservations.
+- Team-level cancellation and extension permissions.
+- Team activity log and delayed-order indicators.
+
+Preserve English LTR and Arabic RTL. Translate all new screens, labels, status badges, dialogs, validation messages, and action feedback.
+
+Keep the interface responsive on desktop, tablet, and mobile.
+
+## 7. Completion and Verification
+
+Before finishing:
+
+1. Verify that all six feature groups above have been implemented.
+2. Test creating and confirming a reservation.
+3. Test extending by 6 hours with a reason.
+4. Test cancelling with a reason.
+5. Verify that an Online Agent cannot manage another agent's reservation through the UI.
+6. Verify that the Online Lead can manage eligible team reservations.
+7. Test expiry of an unconfirmed reservation and verify that confirmed reservations do not expire automatically.
+8. Test the complete status flow through `Sent`.
+9. Verify that activity history updates after each action.
+10. Check Arabic RTL and English LTR layouts.
+11. Run relevant type checks and tests.
+
+Do not report a feature as complete unless you have verified it.
+
+At the end, provide a checklist of the six feature groups, identifying what is implemented and what remains incomplete.
+
+**Start implementing the missing features now. Do not stop after producing another plan or a list of proposed screens.**

@@ -1,0 +1,528 @@
+import { useState } from "react";
+import {
+  products,
+  stores,
+  customers,
+  type Reservation,
+  type Status,
+} from "./data";
+import {
+  actors,
+  eligible,
+  HOUR,
+  type Action,
+  type Activity,
+  type Command,
+} from "./workflow";
+import { Summary, dateText, type T } from "./ui";
+
+export const statusNames: Record<Status, [string, string]> = {
+  Reserved: ["Reserved", "محجوز"],
+  Confirmed: ["Confirmed", "مؤكد"],
+  Preparing: ["Preparing", "قيد التجهيز"],
+  Sent: ["Sent", "أُرسل"],
+  Cancelled: ["Cancelled", "ملغى"],
+  Expired: ["Expired", "منتهي"],
+};
+const actionNames: Record<Action, [string, string]> = {
+  created: ["Reservation created", "إنشاء الحجز"],
+  confirmed: ["Reservation confirmed", "تأكيد الحجز"],
+  extended: ["Reservation extended", "تمديد الحجز"],
+  cancelled: ["Reservation cancelled", "إلغاء الحجز"],
+  preparing: ["Order moved to Preparing", "بدء تجهيز الطلب"],
+  sent: ["Order marked as Sent", "إرسال الطلب"],
+  expired: ["Reservation expired", "انتهاء الحجز"],
+};
+const localDay = (time: number) => {
+  const d = new Date(time);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const userName = (id: string, ar: boolean) =>
+  actors.find((a) => a.id === id)?.name[ar ? 1 : 0] ||
+  (ar ? "النظام التجريبي" : "Demo system");
+function History({
+  entries,
+  ar,
+  t,
+}: {
+  entries: Activity[];
+  ar: boolean;
+  t: T;
+}) {
+  return (
+    <ol className="history">
+      {[...entries]
+        .sort((a, b) => b.time - a.time)
+        .map((e) => (
+          <li key={e.id}>
+            <strong>{t(...actionNames[e.action])}</strong> · <bdi>{e.ref}</bdi>
+            <small>
+              {userName(e.user, ar)} · {dateText(e.time, ar)}
+            </small>
+            {e.reason && (
+              <p>
+                {t("Reason", "السبب")}:{" "}
+                {e.reason === "seed-extension"
+                  ? t(
+                      "Customer requested more time.",
+                      "طلب الزبون وقتاً إضافياً.",
+                    )
+                  : e.reason === "seed-cancellation"
+                    ? t("Customer changed their plans.", "غيّر الزبون خطته.")
+                    : e.reason}
+              </p>
+            )}
+          </li>
+        ))}
+    </ol>
+  );
+}
+export function ActivityLog({
+  entries,
+  ar,
+  t,
+}: {
+  entries: Activity[];
+  ar: boolean;
+  t: T;
+}) {
+  const [action, setAction] = useState("");
+  const [user, setUser] = useState("");
+  const [date, setDate] = useState("");
+  const filtered = entries.filter(
+    (e) =>
+      (!action || e.action === action) &&
+      (!user || e.user === user) &&
+      (!date || localDay(e.time) === date),
+  );
+  return (
+    <section className="card">
+      <div className="eyebrow">
+        {t("ONLINE LEAD / TEAM HISTORY", "مسؤول الفريق / سجل الفريق")}
+      </div>
+      <h2>{t("Every promise has a story.", "لكل وعد حكاية.")}</h2>
+      <div className="reservation-filters">
+        <label>
+          {t("Action", "الإجراء")}
+          <select value={action} onChange={(e) => setAction(e.target.value)}>
+            <option value="">{t("All actions", "كل الإجراءات")}</option>
+            {Object.entries(actionNames).map(([key, n]) => (
+              <option value={key} key={key}>
+                {t(...n)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("User", "المستخدم")}
+          <select value={user} onChange={(e) => setUser(e.target.value)}>
+            <option value="">{t("All users", "كل المستخدمين")}</option>
+            {[...actors.map((a) => a.id), "system"].map((id) => (
+              <option key={id} value={id}>
+                {userName(id, ar)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Activity date", "تاريخ النشاط")}
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+        <button
+          onClick={() => {
+            setAction("");
+            setUser("");
+            setDate("");
+          }}
+        >
+          {t("Reset filters", "إعادة ضبط المرشحات")}
+        </button>
+      </div>
+      {filtered.length ? (
+        <History entries={filtered} ar={ar} t={t} />
+      ) : (
+        <div className="note">
+          <h3>{t("No matching activity.", "لا نشاط مطابق.")}</h3>
+          <p>
+            {t(
+              "Try another date or reset the filters.",
+              "جرّب تاريخاً آخر أو أعد ضبط المرشحات.",
+            )}
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+type Props = {
+  records: Reservation[];
+  entries: Activity[];
+  actor: string;
+  ar: boolean;
+  t: T;
+  now: number;
+  offline: boolean;
+  run: (c: Command) => { error?: string };
+};
+export function Team({
+  records,
+  entries,
+  actor,
+  ar,
+  t,
+  now,
+  offline,
+  run,
+}: Props) {
+  const lead = actors.find((a) => a.id === actor)?.role === "lead";
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
+  const [store, setStore] = useState("");
+  const [agent, setAgent] = useState("");
+  const [date, setDate] = useState("");
+  const [urgency, setUrgency] = useState("");
+  const [selected, setSelected] = useState("");
+  const [reason, setReason] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const visible = records.filter((r) => lead || r.actorId === actor);
+  const alert = (r: Reservation) =>
+    r.status === "Reserved" && r.expires - now <= HOUR
+      ? "expiry"
+      : r.status === "Confirmed" && now - r.changed >= 2 * HOUR
+        ? "preparation"
+        : r.status === "Preparing" && now - r.changed >= 3 * HOUR
+          ? "dispatch"
+          : "";
+  const urgencyName = (key: string) =>
+    key === "expiry"
+      ? t("Approaching expiry", "يقترب الانتهاء")
+      : key === "preparation"
+        ? t("Delayed preparation", "تأخر التجهيز")
+        : t("Delayed dispatch", "تأخر الإرسال");
+  const customerName = (r: Reservation) =>
+    customers.find((c) => c.id === r.draft.customerId)?.name[ar ? 1 : 0] ||
+    r.draft.name;
+  const filtered = visible.filter(
+    (r) =>
+      (!status || r.status === status) &&
+      (!store || r.draft.store === Number(store) - 1) &&
+      (!agent || r.actorId === agent) &&
+      (!date || localDay(r.created) === date) &&
+      (!urgency || alert(r) === urgency) &&
+      `${r.id} ${r.draft.name} ${customerName(r)} ${products[r.draft.product].name.join(" ")} ${products[r.draft.product].sku}`
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+  );
+  const detail = visible.find((r) => r.id === selected);
+  const remaining = (r: Reservation) => {
+    const minutes = Math.max(0, Math.ceil((r.expires - now) / 60000));
+    return t(
+      `${Math.floor(minutes / 60)}h ${minutes % 60}m remaining`,
+      `${Math.floor(minutes / 60)} س ${minutes % 60} د متبقية`,
+    );
+  };
+  const act = (action: Exclude<Action, "created" | "expired">) => {
+    if (!detail) return;
+    const result = run({ kind: "act", actor, id: detail.id, action, reason });
+    setFeedback(
+      result.error === "reason"
+        ? t("Enter a non-empty reason.", "أدخل سبباً غير فارغ.")
+        : result.error
+          ? t(
+              "Action unavailable. The record may have expired or changed.",
+              "الإجراء غير متاح. ربما انتهت المهلة أو تغيرت الحالة.",
+            )
+          : t(
+              "Updated. Activity recorded immediately.",
+              "تم التحديث وتسجيل النشاط فوراً.",
+            ),
+    );
+    if (!result.error) setReason("");
+  };
+  return (
+    <section className="card">
+      <div className="eyebrow">
+        {lead
+          ? t("TEAM WORKSPACE", "مساحة الفريق")
+          : t("YOUR WORKSPACE", "مساحتك")}
+      </div>
+      <h2>
+        {lead
+          ? t("The team’s promises, in one place.", "وعود الفريق في مكان واحد.")
+          : t(
+              "Your promises. All accounted for.",
+              "وعودك. جميعها تحت المتابعة.",
+            )}
+      </h2>
+      <p className="muted">
+        {t(
+          "Reserved → Confirmed → Preparing → Sent. Cancel before Sent; extend only before confirmation and expiry.",
+          "محجوز ← مؤكد ← قيد التجهيز ← أُرسل. الإلغاء قبل الإرسال؛ التمديد قبل التأكيد والانتهاء فقط.",
+        )}
+      </p>
+      {lead && (
+        <p className="note">
+          {t(
+            "Demo thresholds: expiry within 1h · preparation after 2h Confirmed · dispatch after 3h Preparing. Timed from the latest status change.",
+            "حدود التجربة: انتهاء خلال ساعة · تأخر التجهيز بعد ساعتين من التأكيد · تأخر الإرسال بعد ٣ ساعات من بدء التجهيز. تُحسب من آخر تغيير للحالة.",
+          )}
+        </p>
+      )}
+      <div className="reservation-filters">
+        <label>
+          {t("Search reservations", "بحث الحجوزات")}
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t(
+              "Reference, customer, product",
+              "المرجع، الزبون، الصنف",
+            )}
+          />
+        </label>
+        <label>
+          {t("Status", "الحالة")}
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">{t("All statuses", "كل الحالات")}</option>
+            {Object.entries(statusNames).map(([key, n]) => (
+              <option key={key} value={key}>
+                {t(...n)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Store", "الفرع")}
+          <select value={store} onChange={(e) => setStore(e.target.value)}>
+            <option value="">{t("All stores", "كل الفروع")}</option>
+            {stores.map((s, i) => (
+              <option key={i} value={i + 1}>
+                {s[ar ? 1 : 0]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Creation date", "تاريخ الإنشاء")}
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+        {lead && (
+          <>
+            <label>
+              {t("Responsible teammate", "الموظف المسؤول")}
+              <select value={agent} onChange={(e) => setAgent(e.target.value)}>
+                <option value="">
+                  {t("All teammates", "كل أعضاء الفريق")}
+                </option>
+                {actors.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name[ar ? 1 : 0]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("Attention needed", "بحاجة للمتابعة")}
+              <select
+                value={urgency}
+                onChange={(e) => setUrgency(e.target.value)}
+              >
+                <option value="">{t("All orders", "كل الطلبات")}</option>
+                {["expiry", "preparation", "dispatch"].map((k) => (
+                  <option key={k} value={k}>
+                    {urgencyName(k)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </>
+        )}
+        <button
+          onClick={() => {
+            setSearch("");
+            setStatus("");
+            setStore("");
+            setDate("");
+            setAgent("");
+            setUrgency("");
+          }}
+        >
+          {t("Reset filters", "إعادة ضبط المرشحات")}
+        </button>
+      </div>
+      <p>
+        {filtered.length} {t("reservations", "حجز")}
+      </p>
+      <div className="reservation-list">
+        {[...filtered].reverse().map((r) => (
+          <article key={r.id} className="reservation-row">
+            <div>
+              <span className={`status-badge status-${r.status}`}>
+                {t(...statusNames[r.status])}
+              </span>{" "}
+              <bdi>{r.id}</bdi>
+              <h3>{products[r.draft.product].name[ar ? 1 : 0]}</h3>
+              <small>
+                {customerName(r)} · {r.draft.qty} {t("units", "قطعة")} ·{" "}
+                {stores[r.draft.store][ar ? 1 : 0]}
+              </small>
+              <small>
+                {userName(r.actorId, ar)} · {t("Created", "أُنشئ")}{" "}
+                {dateText(r.created, ar)}
+              </small>
+              {r.status === "Reserved" && <strong>{remaining(r)}</strong>}
+              {(lead || alert(r) === "expiry") && alert(r) && (
+                <p className="note warning">{urgencyName(alert(r))}</p>
+              )}
+            </div>
+            <button
+              onClick={() => {
+                setSelected(r.id);
+                setReason("");
+                setFeedback("");
+              }}
+            >
+              {t("View details", "عرض التفاصيل")}
+            </button>
+          </article>
+        ))}
+      </div>
+      {!filtered.length && (
+        <div className="note">
+          <h3>{t("Nothing here just yet.", "لا شيء هنا بعد.")}</h3>
+          <p>
+            {t(
+              "Reset your filters or create a reservation from Stock.",
+              "أعد ضبط المرشحات أو أنشئ حجزاً من المخزون.",
+            )}
+          </p>
+        </div>
+      )}
+      {detail && (
+        <section
+          className="card sage team-detail"
+          aria-label={t("Reservation details", "تفاصيل الحجز")}
+        >
+          <div className="row between">
+            <h2>
+              <bdi>{detail.id}</bdi>
+            </h2>
+            <button onClick={() => setSelected("")}>
+              {t("Close details", "إغلاق التفاصيل")}
+            </button>
+          </div>
+          <div className="progress-path">
+            {(["Reserved", "Confirmed", "Preparing", "Sent"] as Status[]).map(
+              (s) => (
+                <span key={s} className={s === detail.status ? "current" : ""}>
+                  {t(...statusNames[s])}
+                </span>
+              ),
+            )}
+          </div>
+          <span className={`status-badge status-${detail.status}`}>
+            {t(...statusNames[detail.status])}
+          </span>
+          <Summary
+            draft={{ ...detail.draft, name: customerName(detail) }}
+            ar={ar}
+            t={t}
+          />
+          <p>
+            {t("Responsible", "المسؤول")}: {userName(detail.actorId, ar)}
+          </p>
+          <p>
+            {t("Created", "أُنشئ")}: {dateText(detail.created, ar)}
+          </p>
+          <p>
+            {t("Reservation expiry", "انتهاء الحجز")}:{" "}
+            {dateText(detail.expires, ar)}{" "}
+            {detail.status === "Reserved"
+              ? ` · ${remaining(detail)}`
+              : t(" · not an active countdown", " · ليست مهلة فعالة")}
+          </p>
+          <p>
+            {t("Status changed", "تغيرت الحالة")}:{" "}
+            {dateText(detail.changed, ar)}
+          </p>
+          <p className="note">
+            {t(
+              "Confirm and extend: Reserved before expiry only. Cancel: Reserved, Confirmed or Preparing only. Confirmed orders never auto-expire.",
+              "التأكيد والتمديد: محجوز وقبل الانتهاء فقط. الإلغاء: محجوز أو مؤكد أو قيد التجهيز فقط. الطلب المؤكد لا ينتهي تلقائياً.",
+            )}
+          </p>
+          <label>
+            {t(
+              "Reason · required for extension or cancellation",
+              "السبب · مطلوب للتمديد أو الإلغاء",
+            )}
+            <textarea
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={500}
+            />
+          </label>
+          <div className="row form-actions">
+            <button
+              className="primary"
+              disabled={offline || !eligible(detail, "confirmed", now)}
+              onClick={() => act("confirmed")}
+            >
+              {t("Confirm order", "تأكيد الطلب")}
+            </button>
+            <button
+              disabled={offline || !eligible(detail, "extended", now)}
+              onClick={() => act("extended")}
+            >
+              {t("Extend +6 hours", "تمديد +٦ ساعات")}
+            </button>
+            <button
+              disabled={offline || !eligible(detail, "cancelled", now)}
+              onClick={() => act("cancelled")}
+            >
+              {t("Cancel reservation", "إلغاء الحجز")}
+            </button>
+          </div>
+          <div className="note form-actions">
+            <strong>
+              {t("Store simulation · demo only", "محاكاة الفرع · تجربة فقط")}
+            </strong>
+            <div className="row form-actions">
+              <button
+                disabled={offline || !eligible(detail, "preparing", now)}
+                onClick={() => act("preparing")}
+              >
+                {t("Demo: mark Preparing", "تجربة: بدء التجهيز")}
+              </button>
+              <button
+                disabled={offline || !eligible(detail, "sent", now)}
+                onClick={() => act("sent")}
+              >
+                {t("Demo: mark Sent", "تجربة: إرسال الطلب")}
+              </button>
+            </div>
+          </div>
+          {feedback && (
+            <p role="status" className="note">
+              {feedback}
+            </p>
+          )}
+          <h3>{t("Reservation history", "سجل الحجز")}</h3>
+          <History
+            entries={entries.filter((e) => e.ref === detail.id)}
+            ar={ar}
+            t={t}
+          />
+        </section>
+      )}
+    </section>
+  );
+}
