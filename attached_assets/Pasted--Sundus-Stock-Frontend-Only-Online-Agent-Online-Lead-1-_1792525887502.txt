@@ -1,0 +1,85 @@
+# Sundus Stock — Frontend Only: Online Agent & Online Lead
+
+## 1. Project Context
+
+We are building **Sundus Stock**, an internal stock and order management application for a home and living retailer with four physical stores.
+
+The database schema and seed data have already been created, and the initial UI design has been created in the existing Replit project.
+
+My assigned responsibility is limited to these two roles:
+- `online_agent`
+- `online_lead`
+
+**For this phase, implement FRONTEND ONLY. We will work on the backend later, after the UI and user flows are finalized and reviewed.**
+
+## 2. First: Inspect the Existing Project
+
+Before making changes:
+
+- Inspect the current project structure and existing design frames/screens.
+- Identify the frontend framework and existing reusable components.
+- Review the current design and continue from it.
+- Preserve the existing visual identity, colors, typography, spacing, and responsive layout.
+- Do not rebuild the application from scratch.
+- Do not delete or overwrite existing work.
+- Do not modify the database, schema, seed data, or backend.
+- Do not implement APIs, authentication, server-side permissions, or database integration.
+- Do not build screens or functionality assigned to other team members.
+
+Use mock data stored on the frontend to demonstrate the intended behavior.
+
+## 3. Design Requirements
+
+The application is called **Sundus Stock**.
+
+Maintain the existing design direction:
+- Olive green, cream, and dark brown.
+- Clean, modern, professional, and easy for store and online staff to use.
+- Responsive on desktop, tablet, and mobile.
+- English and Arabic language support.
+- Correct RTL layout in Arabic and LTR layout in English.
+- Consistent buttons, forms, badges, cards, tables, modals, and status indicators.
+- Clear visual hierarchy without clutter.
+
+The interface should feel like a practical internal business tool, not a generic e-commerce storefront.
+
+## 4. Online Agent Screens
+
+Implement the following screens and make their interactions functional using mock data.
+
+### A. Stock Search
+
+The agent can:
+- Search products by name, SKU, or category.
+- Filter products by store.
+- View the same product across multiple stores.
+- See each store's available quantity, reserved quantity, and stock freshness.
+- See which store can fulfill the requested quantity.
+- Open product details and start a reservation.
+
+Display **available quantity**, not just physical on-hand quantity.
+
+Use realistic sample products and inventory data for all four stores.
+
+Stock freshness indicators:
+- Green: updated less than 24 hours ago.
+- Yellow: 24–48 hours ago.
+- Red: more than 48 hours ago.
+
+Include empty, loading, and error states where appropriate.
+
+### B. Create Reservation
+
+Create an interactive reservation flow.
+
+The agent should be able to:
+- Select a product.
+- Select a store.
+- Enter the requested quantity.
+- Enter customer details or select an existing mock customer.
+- Link the reservation to a mock Instagram/WhatsApp conversation when applicable.
+- Review the reservation before submitting.
+
+Show a clear confirmation after creating the reservation.
+
+The default reservation period is **6 hours**
