@@ -1,0 +1,1 @@
+- [Sundus scope and stock safety](sundus-scope.md) — staged work; preserve supplied SQL and require concurrency-safe reservations in later steps.
