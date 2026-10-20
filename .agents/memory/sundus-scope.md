@@ -14,3 +14,9 @@ Future reservations must never make available stock negative, including when two
 **Why:** The user explicitly requires protection against concurrent double-selling.
 
 **How to apply:** When reservation work is authorized, enforce availability atomically; displaying calculated availability alone is not sufficient.
+
+The user requires design approval before production implementation: clickable sample-data mockups only during the design phase. Sundus Stock is a responsive bilingual English/Arabic website, with mirrored RTL and a later PWA direction. Each role has at most three main screens, with at least 48px tap targets.
+
+**Why:** The user wants feature-by-feature review before building, and staff must learn the tool in one shift.
+
+**How to apply:** Keep prototypes isolated from the live database. Use the supplied furniture reference for visual language only, not its branding or content. Show connectivity, freshness, and offline-save states; never imply an offline reservation is confirmed.

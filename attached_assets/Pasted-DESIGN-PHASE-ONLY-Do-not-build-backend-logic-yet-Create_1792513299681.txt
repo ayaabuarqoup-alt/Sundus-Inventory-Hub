@@ -1,0 +1,58 @@
+DESIGN PHASE ONLY. Do not build backend logic yet. Create the visual design
+(clickable mockups with realistic sample data) for "Sundus Stock", an internal
+tool for Sundus Home & Living, a 4-store home-goods retailer that also sells
+via Instagram/WhatsApp. We will build and iterate after I approve the design.
+
+PLATFORM
+- A responsive WEBSITE first: desktop layout for the online team and owner,
+  tablet/phone layout for store staff. Design it so it can later be installed
+  as a mobile app (PWA) without redesign: same components, touch-friendly.
+- Fully bilingual: English and Arabic, with a language toggle in the header.
+  Arabic uses RTL layout (mirrored), English uses LTR. Show each key screen
+  in BOTH languages. Pick a typeface pairing that looks consistent across
+  Latin and Arabic scripts.
+
+STYLE REFERENCE: I attached an image. Take from it ONLY the visual language:
+color palette, typography style, button shapes, corner radius, shadows,
+spacing and overall mood. Define these as design tokens (colors, fonts,
+radii, spacing) in one place and reuse them everywhere. Don't copy its
+content, logo or text.
+
+PRODUCT RULES THAT SHAPE THE DESIGN
+- Staff turnover is high: a new employee must learn it in one shift. Max 3
+  screens per role, big tap targets (min 48px), no jargon, no long forms.
+- Unreliable store wifi: show an online/offline indicator and a "saved on this
+  device, will sync" state for changes made offline.
+- Every stock number shows "last updated" with a freshness chip:
+  green < 24h, yellow 24-48h, red > 48h.
+- Show AVAILABLE quantity (on hand minus reservations), not raw on hand.
+
+FEATURES -> SCREENS (design each one)
+1. Login: phone/email + PIN. No sign-up; accounts are created by invitation
+   (include the "accept invitation / set your PIN" screen).
+2. Unified stock search (online team): search an item, see a card/row per store
+   with available qty, reserved qty, freshness chip and a "Reserve" button.
+3. Reserve flow: item, store, qty, linked Instagram handle/DM, expiry (24h),
+   confirm. Include the error state "just reserved by someone else".
+4. My reservations: list with status chips (reserved / ready / delivered /
+   cancelled / expired), expiry countdown, extend/cancel.
+5. Store open/close count (staff & manager): best-sellers for that store
+   first, big +/- steppers and tap-to-type number, one "Save" button,
+   progress (e.g. 7/15).
+6. Store tasks: "Prepare item X for online order" with a single "Ready" button.
+7. Team management: manager adds/deactivates staff of own store; owner
+   manages everyone.
+8. Owner dashboard: avg order confirmation time (target < 5 min), double-sold
+   items this month (target 0), store open/close update compliance over 30
+   days per store, stale-stock count per store.
+
+Roles: owner, store_manager, store_staff, online_lead, online_agent. Each role
+sees only its own navigation. Show the nav for each role.
+
+For each main screen include empty, loading, error and offline states.
+Use realistic sample data: stores Ramallah, Nablus, Hebron, Bethlehem; items
+like "Handwoven Wool Rug 3x4m", "Amara 3-Seat Sofa", "Brass Table Lamp";
+prices in ILS.
+
+Deliver everything as a design canvas I can review feature by feature.
+Do not write production code until I approve.
