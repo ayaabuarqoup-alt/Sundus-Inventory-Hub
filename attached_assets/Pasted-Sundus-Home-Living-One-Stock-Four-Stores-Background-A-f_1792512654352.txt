@@ -1,0 +1,34 @@
+Sundus Home & Living — “One Stock, Four Stores” 
+Background 
+A family-owned home-goods retailer, 4 physical stores across different cities plus a growing 
+Instagram/WhatsApp sales channel. 6 years old, ~30 staff, inventory from furniture to small décor. 
+The Situation 
+Each store manager tracks stock in their own notebook or spreadsheet — no shared view of what's where. 
+The two-person online team takes orders by DM, then calls around stores to find who has an item in stock, 
+sometimes calling three stores before finding one. During the last holiday spike this caused a wave of 
+complaints and at least one item sold to two customers the same day. 
+Extra Wrinkle 
+Best-sellers differ sharply by location, and retail staff turnover is high enough that anything built has to be 
+trainable in a single shift, on unreliable store wifi. 
+Who's in the Room 
+• Huda, owner — cares most about the online channel's reputation — one more double-sold item 
+becoming a public complaint worries her more than the cost of fixing it. 
+• Store managers (4, mixed tech comfort) — cares most about the tool asking for as little extra work as 
+possible, and not being blamed when something goes wrong. 
+• Karim, online sales lead (2-person team) — cares most about closing a DM into a confirmed sale in 
+minutes, not after three phone calls. 
+• Customers (external, but constantly referenced) — cares most about being told the truth about what's 
+actually available before they pay. 
+What Good Looks Like 
+• Online order confirmation time drops from an average of “several phone calls” to under 5 minutes. 
+• Zero items sold twice in a month, down from at least one known incident during peak season. 
+• All 4 store managers updating stock at least at store open and close, sustained over 30 days. 
+• New store staff able to use the tool correctly after one shift of training, no exceptions. 
+Data Available 
+Load sundus_home_seed.sql into your Repl's Postgres database (Tools → Database → SQL runner) before you start. It 
+creates and fills these tables: 
+• stores — The four store locations and managers. 
+• items — The product catalog. 
+• store_inventory — Stock on hand per store, with last-updated timestamps. 
+• instagram_dms — Customer messages received by the online sales team. 
+• sales_orders — Orders placed, which store fulfilled them, and their status.
