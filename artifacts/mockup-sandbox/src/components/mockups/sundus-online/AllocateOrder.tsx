@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { matches } from "./data";
 import { ownerData } from "./ownerLogic";
 import { inventoryFor } from "./workflow";
@@ -13,7 +13,7 @@ import {
 import { Field, ReviewDialog, Table, Empty, type OwnerProps } from "./OwnerUI";
 import { OrderGroups } from "./OrderGroups";
 export function AllocateOrder(
-  p: OwnerProps & { onOrders: () => void; scenario: string },
+  p: OwnerProps & { onOrders: () => void; scenario: string; entry?: {id:string; product:number; quantity:number} },
 ) {
   const { state, ar, t, actor, run, offline } = p,
     d = ownerData(state),
@@ -29,6 +29,16 @@ export function AllocateOrder(
     [feedback, setFeedback] = useState(""),
     [success, setSuccess] = useState(""),
     [token, setToken] = useState(() => crypto.randomUUID());
+  useEffect(()=>{
+    if (!p.entry) return;
+    const entry=p.entry;
+    setSuccess("");
+    setRequested(old=>old.some(r=>r.product===entry.product)
+      ?old.map(r=>r.product===entry.product?{...r,requested:r.requested+entry.quantity}:r)
+      :[...old,{product:entry.product,requested:entry.quantity}]);
+    setAgreement(false);
+    setFeedback("");
+  },[p.entry]);
   const filtered = d.products.filter(
     (p) =>
       p.active &&
@@ -54,6 +64,23 @@ export function AllocateOrder(
     agreement,
   };
   const error = validateAllocation(state, command);
+  const total = requested.reduce((sum,r)=>sum+quantity(r.product)*d.products[r.product].price,0);
+  const submit = (mode: "Reserved" | "Confirmed") => {
+    if (offline) {setFeedback("offline");setReview(false);return;}
+    if (p.scenario !== "normal") {
+      setFeedback(p.scenario === "conflict" ? "stock" : "error");
+      setReview(false);return;
+    }
+    const result=run({...command,mode});
+    setReview(false);
+    if(result.error){setFeedback(result.error);return;}
+    setSuccess(result.state.groups?.find(g=>g.token===token)?.id??"");
+    setToken(crypto.randomUUID());
+    setRequested([]);
+    setAllocations([]);
+    setAgreement(false);
+    setFeedback("");
+  };
   const errors: Record<string, string> = {
     customer: t(
       "Enter the customer name, fictional contact and city / area.",
@@ -118,7 +145,7 @@ export function AllocateOrder(
         />
         <div className="row">
           <button className="primary" onClick={p.onOrders}>
-            {t("Open reservations", "فتح الحجوزات")}
+            {t("Open orders & reservations", "فتح الطلبات والحجوزات")}
           </button>
           <button onClick={reset}>
             {t("Create another order", "إنشاء طلب آخر")}
@@ -134,7 +161,7 @@ export function AllocateOrder(
           "فريق الأونلاين المركزي / التوزيع على الفروع",
         )}
       </div>
-      <h2>{t("Build a multi-branch order", "إنشاء طلب متعدد الفروع")}</h2>
+      <h2>{t("One customer. One order cart.", "زبون واحد. سلة طلب واحدة.")}</h2>
       <p className="note">
         {t(
           "Manual branch assignments only. No delivery, transportation or pickup logistics. Nothing is held until the reviewed allocation is saved.",
@@ -233,7 +260,7 @@ export function AllocateOrder(
             <td>
               {product.name[ar ? 1 : 0]}
               <small>
-                {product.sku} · {product.category[ar ? 1 : 0]}
+                {product.sku} · {product.category[ar ? 1 : 0]} · {product.price.toLocaleString()} ILS
               </small>
             </td>
             <td>
@@ -310,6 +337,7 @@ export function AllocateOrder(
               }}
             />
             <p>
+              {t("Unit price / allocated subtotal","سعر الوحدة / مجموع التوزيع")}: {d.products[line.product].price.toLocaleString()} / {(assigned*d.products[line.product].price).toLocaleString()} ILS ·{" "}
               {t("Combined available", "إجمالي المتاح")}: {available} ·{" "}
               {t("Assigned / proposed approved", "الموزع / المقترح للموافقة")}:{" "}
               {assigned} · {t("Unallocated request", "الطلب غير الموزع")}:{" "}
@@ -371,7 +399,7 @@ export function AllocateOrder(
           <input
             type="checkbox"
             checked={agreement}
-            onChange={(e) => setAgreement(e.target.checked)}
+            onChange={(e) => {setAgreement(e.target.checked);setFeedback("");}}
           />
           <span>
             {t(
@@ -391,6 +419,7 @@ export function AllocateOrder(
         </p>
       )}
       <div className="row form-actions">
+        <strong>{t("Cart total · allocated quantities","إجمالي السلة · الكميات الموزعة")}: {total.toLocaleString()} ILS</strong>
         <button
           className="primary"
           disabled={offline || requested.length === 0}
@@ -413,29 +442,17 @@ export function AllocateOrder(
       {review && (
         <ReviewDialog
           title={t(
-            "Review multi-branch reservation",
-            "مراجعة الحجز متعدد الفروع",
+            "Review complete order",
+            "مراجعة الطلب كاملاً",
           )}
           t={t}
           offline={offline}
+          finalActions={<>
+            <button type="button" disabled={offline} onClick={()=>submit("Reserved")}>{t("Reserve for customer","حجز للزبون")}</button>
+            <button type="button" className="primary" disabled={offline} onClick={()=>submit("Confirmed")}>{t("Confirm order for preparation","تأكيد الطلب للتحضير")}</button>
+          </>}
           onClose={() => setReview(false)}
-          onSave={() => {
-            if (p.scenario !== "normal") {
-              setFeedback(p.scenario === "conflict" ? "stock" : "error");
-              setReview(false);
-              return undefined;
-            }
-            const result = run(command);
-            if (result.error) {
-              setFeedback(result.error);
-              setReview(false);
-              return undefined;
-            }
-            setSuccess(
-              result.state.groups?.find((g) => g.token === token)?.id ?? "",
-            );
-            return undefined;
-          }}
+          onSave={() => undefined}
           review={
             <>
               <p>
@@ -464,6 +481,8 @@ export function AllocateOrder(
                   </tr>
                 ))}
               </Table>
+              <p><strong>{t("Approved order total","إجمالي الطلب المعتمد")}: {total.toLocaleString()} ILS</strong></p>
+              <p className="note">{t(`Reserve for an undecided customer: expires after ${d.duration} hours. Confirm only when the customer has agreed: ready for preparation, with no automatic expiry.`,`احجز للزبون غير المتأكد: ينتهي بعد ${d.duration} ساعة. أكّد فقط بعد موافقة الزبون: جاهز للتحضير دون انتهاء تلقائي.`)}</p>
               {command.allocations.map((a) => (
                 <p key={`${a.product}-${a.store}`}>
                   {d.stores[a.store].name[ar ? 1 : 0]} ·{" "}

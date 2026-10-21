@@ -32,6 +32,7 @@ export function OnlineTeam() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [token, setToken] = useState("");
   const [flow, setFlow] = useState(0);
+  const [cartEntry,setCartEntry]=useState<{id:string;product:number;quantity:number}>();
   const {
     state,
     inventory,
@@ -82,6 +83,7 @@ export function OnlineTeam() {
   const switchActor = (id: string) => {
     if (!activeActors(members).some((m) => m.id === id)) return;
     setActor(id);
+    setCartEntry(undefined);
     setScreen("stock");
     setFlow((n) => n + 1);
     setToken(crypto.randomUUID());
@@ -209,7 +211,7 @@ export function OnlineTeam() {
                 className={screen === "allocate" ? "active" : ""}
                 onClick={() => setScreen("allocate")}
               >
-                {t("Multi-branch order", "طلب متعدد الفروع")}
+                {t("Order cart", "سلة الطلب")}
               </button>
               <button
                 className={screen === "team" ? "active" : ""}
@@ -269,9 +271,11 @@ export function OnlineTeam() {
               run={run}
             />
           )}
-          {!operational && screen === "allocate" && (
+          {!operational && (
+            <div hidden={screen!=="allocate"}>
             <AllocateOrder
               key={actor}
+              entry={cartEntry}
               state={state}
               actor={actor}
               ar={ar}
@@ -282,6 +286,7 @@ export function OnlineTeam() {
               scenario={scenario}
               onOrders={() => setScreen("team")}
             />
+            </div>
           )}
           {!operational && screen === "stock" && (
             <>
@@ -293,6 +298,7 @@ export function OnlineTeam() {
                 </div>
               )}
               <Stock
+                onCart={(product,quantity)=>{setCartEntry({id:crypto.randomUUID(),product,quantity:Number(quantity)});setScreen("allocate");}}
                 inventory={inventory}
                 ar={ar}
                 t={t}

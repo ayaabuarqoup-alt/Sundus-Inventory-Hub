@@ -68,3 +68,9 @@ Multi-branch orders retain original requested quantities separately from custome
 **Why:** The user forbids silent partial confirmation and excludes GPS, delivery and inter-branch transport from this MVP.
 
 **How to apply:** Validate allocations together, reserve only approved amounts, count company orders uniquely, and recognize demo revenue only for sent portions.
+
+The unified cart has two final submission choices: Reserved for undecided customers and direct Confirmed for agreed purchases. Adding products never reserves stock.
+
+**Why:** The employee-order brief explicitly requires one reviewed cart and direct preparation without introducing another status.
+
+**How to apply:** Commit all allocations together; direct Confirmed orders retain stock holds but never auto-expire. Partial consent applies to both choices.

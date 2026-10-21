@@ -16,6 +16,7 @@ export type OrderGroup = {
 };
 export type AllocationCommand = {
   kind: "allocate";
+  mode?: "Reserved" | "Confirmed";
   actor: string;
   token: string;
   city: string;
@@ -72,6 +73,8 @@ export function validateAllocation(
   state: State,
   c: AllocationCommand,
 ): string | undefined {
+  if (c.mode !== undefined && c.mode !== "Reserved" && c.mode !== "Confirmed")
+    return "allocation";
   if (!c.city.trim() || !c.customer.name.trim() || !c.customer.contact.trim())
     return "customer";
   if (
@@ -225,6 +228,15 @@ export function createAllocatedOrder(
         : e,
     ),
   };
+  if (c.mode === "Confirmed") {
+    // Use the same transition and audit path, on the unpublished transaction.
+    // Any failure rolls back every line, group and audit entry.
+    for (const id of ids) {
+      const result = transition(next, {kind:"act",actor:c.actor,id,action:"confirmed"}, now);
+      if (result.error) return {state,error:result.error};
+      next = result.state;
+    }
+  }
   return {
     state: next,
     record: next.records.find((r) => r.groupId === groupId),

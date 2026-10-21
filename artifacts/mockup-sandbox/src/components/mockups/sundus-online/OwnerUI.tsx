@@ -116,6 +116,7 @@ export function ReviewDialog({
   onSave,
   review,
   offline,
+  finalActions,
 }: {
   title: string;
   t: T;
@@ -124,9 +125,10 @@ export function ReviewDialog({
   onSave: () => string | undefined;
   review: ReactNode;
   offline: boolean;
+  finalActions?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [step, setStep] = useState(false);
+  const [step, setStep] = useState(!!finalActions);
   const [error, setError] = useState("");
   useEffect(() => {
     ref.current?.showModal();
@@ -157,6 +159,7 @@ export function ReviewDialog({
             setError("offline");
             return;
           }
+          if (finalActions) return;
           const err = onSave();
           if (err) setError(err);
           else onClose();
@@ -186,6 +189,7 @@ export function ReviewDialog({
             <button
               type="button"
               onClick={() => {
+                if (finalActions) { onClose(); return; }
                 setStep(false);
                 setError("");
               }}
@@ -193,11 +197,11 @@ export function ReviewDialog({
               {t("Back to edit", "العودة للتعديل")}
             </button>
           )}
-          <button className="primary" disabled={offline}>
+          {step && finalActions ? finalActions : <button className="primary" disabled={offline}>
             {step
               ? t("Confirm change", "تأكيد التغيير")
               : t("Review change", "مراجعة التغيير")}
-          </button>
+          </button>}
         </div>
       </form>
     </dialog>

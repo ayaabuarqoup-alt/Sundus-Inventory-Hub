@@ -1,0 +1,44 @@
+Update the existing **Sundus Stock** app to improve the employee order-creation flow. This is a frontend-only MVP using mock data.
+
+**First, inspect the current implementation** and reuse its existing components, data structures, branch-allocation logic, permissions, and order statuses. Do not rebuild the app or remove existing functionality.
+
+### 1. Create one unified order cart
+- Let the employee search for products and add multiple products with their requested quantities to one cart for the same customer.
+- Allow the employee to edit quantities, remove products, and review the complete order before submitting it.
+- Show stock availability across branches and the proposed branch allocations using the existing multi-branch logic.
+- Show prices and totals only where supported by the existing mock data.
+- Do not create a separate reservation or order every time a product is added. Create the order only after the employee reviews and submits the complete cart.
+
+### 2. Provide two submission options
+After reviewing the cart, offer two clear actions:
+
+**A. Reserve for customer**
+- Use this when the customer has not yet confirmed the purchase.
+- Create the order with the existing `Reserved` status.
+- Apply the existing 6-hour reservation expiry rule.
+
+**B. Confirm order for preparation**
+- Use this when the customer has already agreed to the order.
+- Create the order directly with the existing `Confirmed` status.
+- Reserve the required quantities and make the order available in the existing preparation workflow: `Confirmed → Preparing → Sent`.
+- Confirmed orders must not expire automatically after 6 hours.
+
+Do not introduce an unnecessary new order status. A direct confirmed order should use the existing `Confirmed` status.
+
+### 3. Preserve stock and customer-approval rules
+- If the full requested quantity is unavailable, let the employee edit the quantities or propose a partial order.
+- Never confirm reduced quantities until the customer explicitly agrees to the revised order.
+- Keep the originally requested quantities separate from the customer-approved quantities, using the existing data structure where possible.
+- For orders split across branches, keep one parent order with branch allocations and their respective preparation statuses. Do not count the same order multiple times in reports.
+- Prevent duplicate stock reservations or stock releases.
+
+### 4. Preserve the existing app
+- Keep all current role permissions, Owner branch switching, Store Manager and Store Staff branch restrictions, and centralized Online Lead/Agent access.
+- Preserve existing reservation expiry, extension and cancellation rules, stock-correction handling, reports, filters, CSV exports, Arabic/English, RTL/LTR, and responsive layouts.
+- Ensure submitted orders appear in the existing Orders & Reservations area and follow the current workflow.
+- Keep everything frontend-only with mock data. Do not add a backend, database, real messaging, or unnecessary complexity.
+
+### 5. Verify the changes
+Run the existing type checks, build, and tests. Test both submission options, multi-product carts, multi-branch allocations, insufficient stock, customer approval for partial orders, and the existing role restrictions.
+
+Make the smallest changes necessary. At the end, summarize what changed, which tests passed, and any remaining limitations. Do not claim a test passed unless you actually ran it.
