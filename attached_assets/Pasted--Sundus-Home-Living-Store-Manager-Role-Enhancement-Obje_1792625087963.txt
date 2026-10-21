@@ -1,0 +1,229 @@
+# Sundus Home & Living — Store Manager Role Enhancement
+
+## Objective
+Enhance the existing **Store Manager** experience in the Sundus Home & Living application. The manager is responsible for operating and monitoring their assigned physical store, including inventory, sales performance, best-selling products, inter-branch stock exchanges, and financial reporting.
+
+**Important:** Do not build a separate application or replace the existing system. Inspect the current codebase, database schema, authentication, authorization, UI components, and workflows first. Then integrate these improvements into the existing application.
+
+## 1. Store Manager Permissions and Scope
+
+Each Store Manager must access data and perform actions only for their assigned store.
+
+The manager should be able to:
+- View and manage inventory for their own branch according to existing permissions.
+- Monitor branch sales and walk-in transactions.
+- Monitor online orders assigned to their branch and coordinate their preparation.
+- View best-selling and slow-moving products.
+- Request, approve when authorized, dispatch, receive, lend, borrow, and return stock between branches according to the defined workflow.
+- View sales and profitability reports for their branch.
+- Review branch-specific operational alerts.
+
+Security requirements:
+- Enforce store-level authorization on the backend, not only in the frontend.
+- Never trust a `store_id` supplied by the client without verifying the authenticated user's assigned store and permissions.
+- Prevent managers from accessing or modifying another branch's detailed sales, profit, inventory records, or reports.
+- Allow only the minimum information about another branch needed to coordinate stock transfers, such as product availability and transfer status.
+- Preserve the Owner's existing cross-branch visibility and other roles' existing permissions.
+- Do not grant new permissions to managers without checking the current role and permission model.
+
+## 2. Inventory Management
+
+Create a clear branch inventory workspace that displays:
+- Product name, SKU or item code, category, and product image when available.
+- Current available quantity and reserved quantity when supported by the existing system.
+- Low-stock and out-of-stock alerts.
+- Damaged or unavailable stock where tracked.
+- Recent inventory movements and their reasons.
+- Search, category filters, stock-status filters, and sorting.
+
+Provide quick actions only when supported by existing permissions, such as viewing item details, recording an authorized stock adjustment, or starting an inter-branch transfer request.
+
+Never modify stock silently. Every stock adjustment or movement must be validated, recorded, and traceable.
+
+## 3. Best-Selling Products and Sales Performance
+
+Create a dedicated **Product Performance** section.
+
+The manager should be able to analyze:
+- Best-selling products by units sold.
+- Top products by sales revenue.
+- Slow-moving products.
+- Sales trends over selectable periods: today, this week, this month, and a custom date range, if supported.
+- Product performance by category.
+- Comparisons with a previous equivalent period when sufficient data exists.
+
+Provide two clear ranking modes:
+1. **By Units Sold**
+2. **By Revenue**
+
+Use completed or otherwise valid sales according to the existing business rules. Account for returns and cancellations correctly, and avoid double-counting order items or repeated sales records.
+
+Do not label a product as profitable based on revenue alone. Profitability requires reliable product cost data.
+
+## 4. Inter-Branch Stock Exchange
+
+Create a dedicated **Branch Transfers & Stock Exchange** workspace that distinguishes two transaction types:
+
+### A. Temporary Borrowing / Lending
+Used when one branch temporarily needs stock from another branch.
+
+Workflow:
+1. A manager creates a request specifying the source branch, product, quantity, reason, and expected return date.
+2. The authorized receiving branch or responsible manager reviews the request.
+3. The request can be approved or rejected, with an optional explanation.
+4. The source branch confirms dispatch.
+5. The receiving branch confirms actual receipt.
+6. The borrowed stock remains traceable until it is returned and the source branch confirms receipt.
+
+Track outstanding loans, overdue returns, quantities borrowed, quantities returned, and transaction history.
+
+### B. Permanent Stock Transfer
+Used when stock is permanently moved from one branch to another.
+
+Workflow:
+1. Create a transfer request with product, quantity, source, destination, and reason.
+2. Obtain required authorization.
+3. Validate the source branch's available stock.
+4. Record dispatch and destination receipt.
+5. Update inventory through the existing inventory-movement mechanism.
+6. Preserve a complete audit trail.
+
+### Stock exchange rules
+- Temporary loans and permanent transfers must be different transaction types.
+- A request, approval, or draft must not change physical inventory.
+- Deduct stock at the correct confirmed dispatch stage and add it at the correct confirmed receipt stage, consistent with the existing inventory architecture.
+- Track stock in transit if the current system supports it; otherwise, implement an explicit, auditable status without pretending the stock has been received.
+- Prevent negative stock, duplicate dispatches, duplicate receipts, and quantities exceeding available stock.
+- Prevent the same quantity from being allocated to multiple active requests.
+- Do not treat transfers as sales or revenue.
+- Do not count a loan return as a new purchase or sale.
+- Use database transactions and appropriate validation to prevent inconsistent inventory updates.
+- Record who initiated, approved, dispatched, received, and returned stock, with timestamps.
+- Show clear statuses such as Draft, Pending Approval, Approved, Rejected, In Transit, Partially Received, Received, Return Due, Partially Returned, Returned, and Cancelled where applicable.
+
+Only authorized users may approve or complete transfer actions. If approval permissions are not defined, inspect the current role model and implement the least-privilege workflow rather than assuming every manager can approve every request.
+
+## 5. Sales, Profit, and Loss Reports
+
+Build a branch-level financial dashboard with:
+- Gross sales.
+- Discounts.
+- Returns and cancellations.
+- Net sales.
+- Cost of goods sold (COGS), if reliable cost data is available.
+- Gross profit and gross margin, if the required data exists.
+- Operating expenses and net profit/loss only if these expenses are actually recorded in the system.
+
+Use these definitions where supported by the available data:
+
+Net Sales = Gross Sales − Discounts − Valid Returns
+
+Gross Profit = Net Sales − Cost of Goods Sold
+
+Gross Margin (%) = Gross Profit ÷ Net Sales × 100, when net sales are greater than zero.
+
+Do not display gross profit, net profit, or margins using fabricated, estimated, or missing cost data. If the database does not contain sufficient information, clearly indicate which data is missing and implement only the metrics that can be calculated reliably.
+
+Allow filtering by date range and provide readable visualizations for sales trends, product performance, and relevant comparisons. Any report export must use the same authorized, filtered data shown to the manager.
+
+## 6. Store Operations Overview
+
+Design a personalized dashboard for the manager's assigned branch, including:
+- Today's sales and recent sales trend.
+- Pending and in-progress online orders assigned to the branch.
+- Low-stock and out-of-stock products.
+- Best-selling products.
+- Pending transfer requests and stock currently in transit.
+- Outstanding borrowed stock and upcoming or overdue returns.
+- Important inventory or operational alerts.
+
+Prioritize actionable information. Each dashboard card should lead to a relevant detail page or filtered view. Do not fill the dashboard with decorative statistics that have no operational value.
+
+## 7. Creative UI/UX Design Direction
+
+Create a **creative, polished, modern retail-management dashboard** that feels tailored to a home-and-living brand rather than a generic administrative template.
+
+### Visual style
+- Warm, elegant, contemporary visual identity inspired by home décor and furniture.
+- Use a refined palette based on warm ivory, soft beige, charcoal, and a restrained terracotta or muted olive accent.
+- Maintain accessible contrast and consistent typography.
+- Use clean spacing, subtle borders, soft shadows, tasteful rounded corners, and restrained motion.
+- Use product photography and thumbnails only when real product images are available.
+- Avoid excessive gradients, oversized empty cards, unnecessary decoration, and crowded layouts.
+
+### Dashboard layout
+- A clean sidebar or responsive navigation system for Overview, Inventory, Sales, Product Performance, Branch Transfers, Financial Reports, and Settings where authorized.
+- A compact header with the current branch name, date range controls, notifications, and user profile.
+- A useful overview area with a small number of meaningful KPI cards.
+- A visually clear sales trend chart and a best-selling products list.
+- A dedicated alerts area for low stock, pending approvals, transfers in transit, and overdue returns.
+- Data tables with useful search, filters, sorting, pagination, and clear empty/loading/error states.
+- Product performance visuals that make rankings and trends easy to understand at a glance.
+- Transfer status indicators and a clear timeline showing the progress of each stock exchange.
+- Confirmation dialogs for consequential actions, especially inventory adjustments, dispatches, receipts, and returns.
+
+### Interaction and responsive behavior
+- Optimize for desktop while remaining fully usable on tablets and mobile phones.
+- On mobile, use compact cards and responsive tables or carefully designed list views.
+- Add meaningful hover, focus, and pressed states, plus subtle transitions.
+- Use skeleton loaders when data is loading, helpful empty states when no records exist, and clear error messages with retry options.
+- Show success feedback only after the backend confirms the action.
+- Use accessible labels, keyboard navigation, and consistent form validation.
+- Preserve the existing app's design system and reusable components wherever practical; improve them consistently rather than introducing an unrelated visual style.
+
+## 8. Database and Backend Requirements
+
+Inspect the existing PostgreSQL schema before deciding whether new tables or migrations are necessary.
+
+Reuse existing tables and workflow structures when they correctly support the required functionality. Do not assume a table or field exists without checking it.
+
+If the current schema lacks necessary data, design appropriate migrations for the minimum required structures, potentially including:
+- Inter-branch transfer requests and their line items.
+- Transfer approvals and movement events.
+- Temporary loan and return tracking.
+- Inventory movement history, if not already implemented.
+- Product cost history or sales cost snapshots, if reliable financial reporting requires them.
+
+Adapt the design to the real schema instead of blindly creating tables with these names.
+
+Requirements:
+- Use real PostgreSQL data and existing backend APIs.
+- Do not use mock arrays, static demo statistics, hardcoded branch names, or fabricated financial figures in production screens.
+- Validate all inputs on the backend.
+- Enforce role-based and branch-level authorization on every relevant endpoint.
+- Use atomic database transactions for inventory-changing operations.
+- Keep a reliable audit trail for stock and financial movements.
+- Handle loading, empty, validation, and server-error states.
+- Preserve existing sales, inventory, order-preparation, authentication, and owner workflows.
+- Do not deduct stock again when preparing an online order if inventory has already been deducted by the existing order workflow.
+
+## 9. Implementation and Testing Plan
+
+Before making changes:
+1. Inspect the existing application structure, database schema, roles, routes, API handlers, and design components.
+2. Identify which requested features already exist and which are missing.
+3. Map every dashboard metric to its actual data source and calculation.
+4. Identify permission boundaries and the correct inventory update stages.
+5. Present a concise implementation plan and then integrate the work into the existing system.
+
+After implementation, test:
+- Each manager sees only their assigned branch's protected data.
+- The Owner retains authorized cross-branch access.
+- Best-seller rankings use correct sales quantities and revenue.
+- Returns, cancellations, and discounts are handled consistently.
+- Financial metrics are hidden or marked unavailable when the underlying data is insufficient.
+- Temporary loans and permanent transfers follow different workflows.
+- Dispatch, receipt, return, and cancellation cannot produce duplicate stock movements.
+- Unauthorized users cannot approve transfers or change inventory.
+- Online-order preparation does not cause duplicate inventory deductions.
+- All dashboard values come from the database.
+- Existing features continue to work.
+- The interface remains usable on desktop and mobile.
+
+## Final Deliverable
+
+Implement a cohesive, production-oriented Store Manager experience integrated into the existing Sundus Home & Living application.
+
+Prioritize correct permissions, reliable inventory accounting, accurate reporting, clear workflows, and a creative, premium home-and-living visual identity.
+
+Do not claim a feature is complete unless it has been implemented and tested. At the end, provide a concise summary of what changed, the database migrations added, the tests performed, any assumptions, and any remaining limitations.
