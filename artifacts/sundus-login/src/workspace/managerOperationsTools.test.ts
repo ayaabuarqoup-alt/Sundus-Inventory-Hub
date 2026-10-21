@@ -16,7 +16,7 @@ test("rendered manager components expose truthful empty states and local-only ca
   const supervision=renderToStaticMarkup(createElement(ManagerSupervision,p));
   assert.ok(supervision.includes("No staff-attributed branch activity"));
   assert.ok(supervision.includes("not server-verified status"));
-  assert.ok(renderToStaticMarkup(createElement(ManagerIncomingOrders,p)).includes("No supplied active reservations"));
+  assert.ok(renderToStaticMarkup(createElement(ManagerIncomingOrders,p)).includes("No incoming online orders"));
   const catalog=renderToStaticMarkup(createElement(ManagerCatalogDrafts,p));
   assert.ok(catalog.includes("Add New Product"));assert.ok(catalog.includes("Remove Product"));assert.ok(catalog.includes("drafts unavailable in the live cart"));
 });
