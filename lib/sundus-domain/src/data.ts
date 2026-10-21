@@ -102,6 +102,7 @@ export type Draft = {
 export type Status =
   "Reserved" | "Confirmed" | "Preparing" | "Sent" | "Cancelled" | "Expired";
 export type Reservation = {
+  priceEstimated?: boolean;
   historical?: boolean;
   groupId?: string;
   portionId?: string;

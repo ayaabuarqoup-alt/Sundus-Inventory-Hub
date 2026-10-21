@@ -26,3 +26,9 @@ Manager stocktake enhancements were explicitly authorized as frontend-only. Open
 **Why:** The user prohibited backend/schema/shared API changes for this enhancement. Inventing ledger entries, losses, or submitted orders would misrepresent the available data and authorization.
 
 **How to apply:** Keep those limitations visible. Obtain separate authorization before persisting official count sessions, submitting restock requests, or recording damage/returns and calculating financial losses.
+
+The later Online Order Preparation brief explicitly requires assigned-store staff and managers to see available customer details, overriding the earlier customer-hidden preparation design. This does not authorize company-wide customer access.
+
+**Why:** Employees must verify products, quantities and customer-specific instructions before handover; the user now expressly requested these details.
+
+**How to apply:** Expose only stored details on branch-authorized preparation responses; missing fields remain unavailable. Keep walk-in customer PII optional and unrelated/general staff payloads restricted. Ready is preparation only, never payment or actual handover.

@@ -6,14 +6,16 @@ import type { OwnerData } from "@workspace/sundus-domain/ownerLogic";
 import type { Member } from "@workspace/sundus-domain/members";
 import { sumRequests } from "@workspace/sundus-domain/orderEditing";
 import type { Account } from "./sundus-auth";
+import type { Preparation } from "./preparation";
 
 export type Metadata = {
+  preparation?: Record<string,Preparation>;
   state?: State;
   reservationIds?: Record<string, number>;
   salesIds?: Record<string, number>;
   retired?: number[];
 };
-export type Loaded = { state: State; meta: Metadata; storeIds: number[]; productIds: number[]; users: Record<string, number> };
+export type Loaded = { state: State; meta: Metadata; storeIds: number[]; productIds: number[]; users: Record<string, number>; preparationSources?:Record<string,unknown> };
 const millis = (value: unknown) => new Date(value as string).getTime();
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -68,6 +70,7 @@ export async function hydrate(db: PoolClient, meta: Metadata): Promise<Loaded> {
       ? before?.status === "Preparing" ? "Preparing" : "Confirmed"
       : row.status === "delivered" ? "Sent" : row.status === "cancelled" ? "Cancelled" : row.status === "expired" ? "Expired" : "Reserved";
     records.push({ ...before, id: key, actorId: authForLegacy(row.created_by), status, created: millis(row.created_at),
+      priceEstimated: before?.priceEstimated ?? (!before || key === `R-${row.reservation_id}`),
       changed: before?.changed ?? millis(row.closed_at ?? row.ready_at ?? row.created_at), expires: millis(row.expires_at),
       total: before?.total ?? Number(products.find(p => p.item_id === row.item_id)?.price_ils ?? 0) * row.qty,
       draft: { customerId: "", name: "", contact: "", conversation: "", ...before?.draft, product: productIds.indexOf(row.item_id), store: storeIds.indexOf(row.store_id), qty: String(row.qty) } });

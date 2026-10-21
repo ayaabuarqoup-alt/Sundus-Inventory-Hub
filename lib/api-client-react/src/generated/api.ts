@@ -32,10 +32,15 @@ import type {
   Person,
   PinAcceptance,
   PinChange,
+  PreparationCommand,
   SecretLink,
   StaffSaleInput,
   StaffSalesSnapshot,
   SundusCompleteStaffSale200,
+  SundusPreparation200,
+  SundusPreparationCommand200,
+  SundusPreparationCommand409,
+  SundusPreparationParams,
   SundusStaffSalesParams,
   UserAction,
   WorkspaceInput,
@@ -68,6 +73,166 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSundusPreparationUrl = (params?: SundusPreparationParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/sundus-workspace/preparation?${stringifiedParams}` : `/api/sundus-workspace/preparation`
+}
+
+export const sundusPreparation = async (params?: SundusPreparationParams, options?: Parameters<typeof customFetch>[1]): Promise<SundusPreparation200> => {
+
+  return customFetch<SundusPreparation200>(getSundusPreparationUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSundusPreparationQueryKey = (params?: SundusPreparationParams,) => {
+    return [
+    `/api/sundus-workspace/preparation`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSundusPreparationQueryOptions = <TData = Awaited<ReturnType<typeof sundusPreparation>>, TError = ErrorType<AuthFailure>>(params?: SundusPreparationParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof sundusPreparation>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSundusPreparationQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sundusPreparation>>> = ({ signal }) => sundusPreparation(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sundusPreparation>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SundusPreparationQueryResult = NonNullable<Awaited<ReturnType<typeof sundusPreparation>>>
+export type SundusPreparationQueryError = ErrorType<AuthFailure>
+
+
+
+export function useSundusPreparation<TData = Awaited<ReturnType<typeof sundusPreparation>>, TError = ErrorType<AuthFailure>>(
+ params?: SundusPreparationParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof sundusPreparation>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSundusPreparationQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSundusPreparationCommandUrl = () => {
+
+
+
+
+  return `/api/sundus-workspace/preparation`
+}
+
+export const sundusPreparationCommand = async (preparationCommand: PreparationCommand, options?: Parameters<typeof customFetch>[1]): Promise<SundusPreparationCommand200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SundusPreparationCommand200>(getSundusPreparationCommandUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(preparationCommand)
+  }
+);}
+
+
+
+
+
+export const getSundusPreparationCommandMutationKey = () => ['sundusPreparationCommand'] as const;
+
+export const getSundusPreparationCommandMutationOptions = <TError = ErrorType<SundusPreparationCommand409 | AuthFailure>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sundusPreparationCommand>>, TError,SundusPreparationCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sundusPreparationCommand>>, TError,SundusPreparationCommandMutationVariables, TContext> => {
+
+const mutationKey = getSundusPreparationCommandMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sundusPreparationCommand>>, SundusPreparationCommandMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sundusPreparationCommand(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SundusPreparationCommandMutationResult = NonNullable<Awaited<ReturnType<typeof sundusPreparationCommand>>>
+    export type SundusPreparationCommandMutationBody = BodyType<PreparationCommand>
+    export type SundusPreparationCommandMutationError = ErrorType<SundusPreparationCommand409 | AuthFailure>
+    export type SundusPreparationCommandMutationVariables = {data: BodyType<PreparationCommand>}
+
+    export const useSundusPreparationCommand = <TError = ErrorType<SundusPreparationCommand409 | AuthFailure>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sundusPreparationCommand>>, TError,SundusPreparationCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sundusPreparationCommand>>,
+        TError,
+        SundusPreparationCommandMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSundusPreparationCommandMutationOptions(options));
+    }
 
 export const getSundusStaffSalesUrl = (params?: SundusStaffSalesParams,) => {
   const normalizedParams = new URLSearchParams();

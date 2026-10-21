@@ -20,6 +20,62 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /sundus-workspace/preparation:
+    get:
+      operationId: sundusPreparation
+      security: [{ sundusSession: [] }]
+      parameters:
+        - { in: query, name: storeId, schema: { type: integer, minimum: 1 }, description: "Owner branch filter; branch users must match assigned store." }
+      responses:
+        "200":
+          description: Scoped actual online branch portions, customer details and persisted preparation progress
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders, timezone]
+                properties:
+                  orders: { type: array, items: { $ref: "#/components/schemas/PreparationOrder" } }
+                  timezone: { type: string }
+        default:
+          description: Access denied or unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthFailure" }
+    post:
+      operationId: sundusPreparationCommand
+      security: [{ sundusSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PreparationCommand" }
+      responses:
+        "200":
+          description: Canonical order after persisted action, or safe idempotent replay
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order, replayed]
+                properties:
+                  order: { $ref: "#/components/schemas/PreparationOrder" }
+                  replayed: { type: boolean }
+        "409":
+          description: Stale version or invalid lifecycle; refresh explicitly without losing draft
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error]
+                properties:
+                  error: { type: string }
+                  order: { $ref: "#/components/schemas/PreparationOrder" }
+        default:
+          description: Invalid or unauthorized command
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthFailure" }
   /sundus-workspace/staff-sales:
     get:
       operationId: sundusStaffSales
@@ -459,4 +515,98 @@ components:
             units: { type: integer }
         receipts: { type: array, items: { $ref: "#/components/schemas/StaffReceipt" } }
         limit: { type: integer }
+    PreparationProgress:
+      type: object
+      required: [status, note, actor, time]
+      properties:
+        status: { type: string, enum: [Pending, Preparing, Prepared, Needs attention] }
+        note: { type: string }
+        actor: { type: string }
+        time: { type: number }
+    PreparationLine:
+      type: object
+      required: [id, productId, name, code, quantity, unitCents, lineCents, instructions, status, note, shortage, orderStatus]
+      properties:
+        id: { type: string }
+        productId: { type: integer }
+        name: { type: array, items: { type: string } }
+        code: { type: string }
+        quantity: { type: integer }
+        unitCents: { type: [integer, "null"] }
+        lineCents: { type: [integer, "null"] }
+        instructions: { type: [string, "null"] }
+        status: { type: string, enum: [Pending, Preparing, Prepared, Needs attention] }
+        note: { type: string }
+        shortage: { type: boolean }
+        orderStatus: { type: string }
+    PreparationOrder:
+      type: object
+      required: [id, storeId, storeIndex, branch, version, invalidated, terminal, prepStatus, orderStatus, created, customer, lines, productCount, units, preparedLines, subtotalCents, discountsCents, deliveryCents, finalTotalCents, shortage, approvalMissing, history]
+      properties:
+        id: { type: string }
+        storeId: { type: integer }
+        storeIndex: { type: integer }
+        branch: { type: array, items: { type: string } }
+        version: { type: string }
+        invalidated: { type: boolean }
+        terminal: { type: boolean }
+        prepStatus: { type: string }
+        orderStatus: { type: string }
+        created: { type: string, format: date-time }
+        customer:
+          type: object
+          required: [name, contact, city, address, instructions, handle, message, source]
+          properties:
+            name: { type: [string, "null"] }
+            contact: { type: [string, "null"] }
+            city: { type: [string, "null"] }
+            address: { type: [string, "null"] }
+            instructions: { type: [string, "null"] }
+            handle: { type: [string, "null"] }
+            message: { type: [string, "null"] }
+            source: { type: [string, "null"] }
+        lines: { type: array, items: { $ref: "#/components/schemas/PreparationLine" } }
+        productCount: { type: integer }
+        units: { type: integer }
+        preparedLines: { type: integer }
+        subtotalCents: { type: [integer, "null"] }
+        discountsCents: { type: [integer, "null"] }
+        deliveryCents: { type: [integer, "null"] }
+        finalTotalCents: { type: [integer, "null"] }
+        shortage: { type: boolean }
+        approvalMissing: { type: boolean }
+        history:
+          type: array
+          items:
+            type: object
+            required: [id, action, actor, name, time, before, after]
+            properties:
+              id: { type: string }
+              action: { type: string }
+              actor: { type: string }
+              name: { type: string }
+              time: { type: number }
+              before: { type: object, additionalProperties: { $ref: "#/components/schemas/PreparationProgress" } }
+              after: { type: object, additionalProperties: { $ref: "#/components/schemas/PreparationProgress" } }
+    PreparationCommand:
+      type: object
+      additionalProperties: false
+      required: [requestId, orderId, storeId, version, action]
+      properties:
+        requestId: { type: string, format: uuid }
+        orderId: { type: string, maxLength: 100 }
+        storeId: { type: integer, minimum: 1 }
+        version: { type: string, maxLength: 200 }
+        action: { type: string, enum: [start, save, ready, handover] }
+        lines:
+          type: array
+          maxItems: 200
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, status, note]
+            properties:
+              id: { type: string }
+              status: { type: string, enum: [Pending, Preparing, Prepared, Needs attention] }
+              note: { type: string, maxLength: 2000 }
 

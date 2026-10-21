@@ -11,6 +11,7 @@ import { ManagerInventoryOverview } from "./ManagerInventoryOverview";
 import { showManagerOverview } from "./managerOverviewMetrics";
 import { calendarDay } from "./managerInventoryTools";
 import { StaffSales } from "./StaffSales";
+import { PreparationWorkspace } from "./PreparationWorkspace";
 export function BranchWorkspace(p: OwnerProps) {
   const owner = isOwner(p.state, p.actor),
     member = branchMember(p.state, p.actor),
@@ -109,7 +110,7 @@ export function BranchWorkspace(p: OwnerProps) {
               key={id}
               onClick={() => setSection(id)}
             >
-              {member?.role==="store_staff"&&id==="orders"?p.t("Online order preparation","تجهيز الطلبات الإلكترونية"):p.t(en, ar)}
+              {!owner&&id==="orders"?p.t("Online Orders / Orders to Prepare","الطلبات الإلكترونية / طلبات التجهيز"):p.t(en, ar)}
             </button>
           ))}
         </nav>
@@ -121,7 +122,7 @@ export function BranchWorkspace(p: OwnerProps) {
           {section === "inventory" && (showManagerOverview(state, p.actor, section)
             ? <ManagerInventoryOverview key={`${p.actor}-${scope}-${calendarDay(p.now)}`} {...props}/>
             : <OwnerInventory {...props}/>)}{" "}
-          {section === "orders" && <OwnerOrders {...props} />}{" "}
+          {section === "orders" && (owner&&scope===undefined?<OwnerOrders {...props}/>:<PreparationWorkspace {...props}/>)}{" "}
           {section === "employees" &&
             (owner || member?.role === "store_manager") && (
               <OwnerManage {...props} kind="users" />

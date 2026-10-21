@@ -12,7 +12,7 @@ export function ManagerTabs({ value, change, label, items }: {value:string;chang
     else if(e.key==="End") next=items.length-1;
     else return;
     e.preventDefault();change(items[next][0]);e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
-  }}>{items.map(([key,text])=><button key={key} id={`${id}-${key}`} role="tab" type="button" aria-selected={value===key} tabIndex={value===key?0:-1} className={value===key?"primary":""} onClick={()=>change(key)}>{text}</button>)}</div>;
+  }}>{items.map(([key,text])=><button key={key} id={`${id}-${key}`} role="tab" type="button" aria-selected={value===key} tabIndex={value===key?0:-1} className={`${value===key?"primary":""} motion-safe:transition-opacity motion-safe:duration-150 motion-reduce:transition-none hover:opacity-80`} onClick={()=>change(key)}>{text}</button>)}</div>;
 }
 export function ManagerPanel({children,label,hidden=false}:{children:ReactNode;label:string;hidden?:boolean}) {
   return <section role="tabpanel" aria-label={label} hidden={hidden} tabIndex={0} className="min-w-0">{children}</section>;

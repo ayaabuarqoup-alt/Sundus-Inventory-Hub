@@ -1,0 +1,25 @@
+import { useState } from "react";
+import { ownerData } from "./ownerLogic";
+import { Table, type OwnerProps } from "./OwnerUI";
+import { hideProduct, productDraftValid, stageProduct, type CatalogOverlay, type StagedProduct } from "./managerOperationsTools";
+export function ManagerCatalogDrafts({state,t,ar}:OwnerProps){
+  const data=ownerData(state);
+  const empty:CatalogOverlay={products:[],hidden:[]};
+  const [overlay,setOverlay]=useState<CatalogOverlay>(empty),[history,setHistory]=useState<CatalogOverlay[]>([]);
+  const [form,setForm]=useState<StagedProduct|null>(null),[remove,setRemove]=useState<string|null>(null),[error,setError]=useState("");
+  const change=(next:CatalogOverlay)=>{setHistory(previous=>[...previous,overlay]);setOverlay(next);};
+  const existing=data.products.map(p=>({id:`live-${p.id}`,name:p.name[ar?1:0],category:p.category[ar?1:0],price:String(p.price),code:p.sku}));
+  const rows=[...existing,...overlay.products].filter(p=>!overlay.hidden.includes(p.id));
+  return <section className="card mt-4"><h3>{t("Core Catalog Actions · Local staging","إجراءات الكتالوج · تخطيط محلي")}</h3><p className="note">{t("Local planning list only. Additions are drafts unavailable in the live cart. Removing hides an item from this local list only; it does not deactivate any shared product or change stock. Reload or leaving Inventory discards all staging.","قائمة تخطيط محلية فقط. الإضافات مسودات غير متاحة في السلة الفعلية. الحذف يخفي الصنف من هذه القائمة فقط ولا يعطّله في الكتالوج المشترك ولا يغيّر المخزون. إعادة التحميل أو مغادرة المخزون يمسح التخطيط.")}</p>
+    <div className="my-3 flex flex-wrap gap-2"><button onClick={()=>{setForm({id:`draft-${crypto.randomUUID()}`,name:"",category:"",price:"",code:""});setError("");}}>{t("Add New Product","إضافة منتج جديد")}</button><button disabled={!history.length} onClick={()=>{setOverlay(history[history.length-1]);setHistory(current=>current.slice(0,-1));setRemove(null);setForm(null);setError("");}}>{t("Undo local action","تراجع عن الإجراء المحلي")}</button><button disabled={!overlay.products.length&&!overlay.hidden.length} onClick={()=>{change(empty);setForm(null);setRemove(null);}}>{t("Reset local list","إعادة ضبط القائمة المحلية")}</button></div>
+    {form&&<form className="note grid gap-3 sm:grid-cols-2" onSubmit={e=>{e.preventDefault();const duplicate=form.code.trim()&&[...existing,...overlay.products].some(p=>p.id!==form.id&&p.code.toLowerCase()===form.code.trim().toLowerCase());if(!productDraftValid(form)||duplicate){setError(t("Check name, category, nonnegative price (up to 2 decimals), and unique optional code.","تحقق من الاسم والفئة والسعر غير السالب (منزلتان كحد أقصى) والرمز الاختياري الفريد."));return;}change(stageProduct(overlay,form));setForm(null);setError("");}}>
+      <label>{t("Product name · draft","اسم المنتج · مسودة")}<input required minLength={2} maxLength={100} value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
+      <label>{t("Category · draft","الفئة · مسودة")}<input required maxLength={80} value={form.category} onChange={e=>setForm({...form,category:e.target.value})}/></label>
+      <label>{t("Price ILS · draft","السعر بالشيكل · مسودة")}<input required type="number" min={0} max={9999999.99} step="0.01" value={form.price} onChange={e=>setForm({...form,price:e.target.value})}/></label>
+      <label>{t("Code · optional","الرمز · اختياري")}<input maxLength={40} value={form.code} onChange={e=>setForm({...form,code:e.target.value})}/></label>
+      {error&&<p role="alert">{error}</p>}<div className="flex flex-wrap gap-2"><button type="submit">{t("Stage local product","إضافة المنتج للتخطيط المحلي")}</button><button type="button" onClick={()=>{setForm(null);setError("");}}>{t("Cancel","إلغاء")}</button></div>
+    </form>}
+    <Table headers={[t("Product","الصنف"),t("Source","المصدر"),t("Local actions","إجراءات محلية")]}>{rows.map(product=><tr key={product.id}><td>{product.name}<p className="muted text-xs">{product.category} · {product.price} ₪ · {product.code}</p></td><td>{product.id.startsWith("live-")?t("Shared catalog · read only","كتالوج مشترك · للقراءة"):t("LOCAL DRAFT","مسودة محلية")}</td><td><div className="flex flex-wrap gap-2">{product.id.startsWith("draft-")&&<button onClick={()=>{setForm({...product});setError("");}}>{t("Edit draft","تعديل المسودة")}</button>}<button onClick={()=>setRemove(product.id)}>{t("Remove Product","حذف المنتج")}</button></div>{remove===product.id&&<div role="group" aria-label={t("Confirm local removal","تأكيد الإخفاء المحلي")} className="note mt-2"><p>{t("Hide only from this local list? Shared catalog and stock stay unchanged.","إخفاء من هذه القائمة المحلية فقط؟ لن يتغير الكتالوج المشترك أو المخزون.")}</p><button onClick={()=>{change(hideProduct(overlay,product.id));setRemove(null);}}>{t("Confirm local removal","تأكيد الإخفاء المحلي")}</button><button onClick={()=>setRemove(null)}>{t("Cancel","إلغاء")}</button></div>}</td></tr>)}</Table>
+    {!rows.length&&<p>{t("Local list is empty. Reset or undo to restore shared catalog visibility.","القائمة المحلية فارغة. أعد ضبطها أو تراجع لإظهار الكتالوج المشترك.")}</p>}
+  </section>;
+}

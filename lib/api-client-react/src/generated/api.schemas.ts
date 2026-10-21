@@ -298,6 +298,176 @@ export interface StaffSalesSnapshot {
   limit: number;
 }
 
+export type PreparationProgressStatus = typeof PreparationProgressStatus[keyof typeof PreparationProgressStatus];
+
+
+export const PreparationProgressStatus = {
+  Pending: 'Pending',
+  Preparing: 'Preparing',
+  Prepared: 'Prepared',
+  Needs_attention: 'Needs attention',
+} as const;
+
+export interface PreparationProgress {
+  status: PreparationProgressStatus;
+  note: string;
+  actor: string;
+  time: number;
+}
+
+export type PreparationLineStatus = typeof PreparationLineStatus[keyof typeof PreparationLineStatus];
+
+
+export const PreparationLineStatus = {
+  Pending: 'Pending',
+  Preparing: 'Preparing',
+  Prepared: 'Prepared',
+  Needs_attention: 'Needs attention',
+} as const;
+
+export interface PreparationLine {
+  id: string;
+  productId: number;
+  name: string[];
+  code: string;
+  quantity: number;
+  /** @nullable */
+  unitCents: number | null;
+  /** @nullable */
+  lineCents: number | null;
+  /** @nullable */
+  instructions: string | null;
+  status: PreparationLineStatus;
+  note: string;
+  shortage: boolean;
+  orderStatus: string;
+}
+
+export type PreparationOrderCustomer = {
+  /** @nullable */
+  name: string | null;
+  /** @nullable */
+  contact: string | null;
+  /** @nullable */
+  city: string | null;
+  /** @nullable */
+  address: string | null;
+  /** @nullable */
+  instructions: string | null;
+  /** @nullable */
+  handle: string | null;
+  /** @nullable */
+  message: string | null;
+  /** @nullable */
+  source: string | null;
+};
+
+export type PreparationOrderHistoryItemBefore = {[key: string]: PreparationProgress};
+
+export type PreparationOrderHistoryItemAfter = {[key: string]: PreparationProgress};
+
+export type PreparationOrderHistoryItem = {
+  id: string;
+  action: string;
+  actor: string;
+  name: string;
+  time: number;
+  before: PreparationOrderHistoryItemBefore;
+  after: PreparationOrderHistoryItemAfter;
+};
+
+export interface PreparationOrder {
+  id: string;
+  storeId: number;
+  storeIndex: number;
+  branch: string[];
+  version: string;
+  invalidated: boolean;
+  terminal: boolean;
+  prepStatus: string;
+  orderStatus: string;
+  created: string;
+  customer: PreparationOrderCustomer;
+  lines: PreparationLine[];
+  productCount: number;
+  units: number;
+  preparedLines: number;
+  /** @nullable */
+  subtotalCents: number | null;
+  /** @nullable */
+  discountsCents: number | null;
+  /** @nullable */
+  deliveryCents: number | null;
+  /** @nullable */
+  finalTotalCents: number | null;
+  shortage: boolean;
+  approvalMissing: boolean;
+  history: PreparationOrderHistoryItem[];
+}
+
+export type PreparationCommandAction = typeof PreparationCommandAction[keyof typeof PreparationCommandAction];
+
+
+export const PreparationCommandAction = {
+  start: 'start',
+  save: 'save',
+  ready: 'ready',
+  handover: 'handover',
+} as const;
+
+export type PreparationCommandLinesItemStatus = typeof PreparationCommandLinesItemStatus[keyof typeof PreparationCommandLinesItemStatus];
+
+
+export const PreparationCommandLinesItemStatus = {
+  Pending: 'Pending',
+  Preparing: 'Preparing',
+  Prepared: 'Prepared',
+  Needs_attention: 'Needs attention',
+} as const;
+
+export type PreparationCommandLinesItem = {
+  id: string;
+  status: PreparationCommandLinesItemStatus;
+  /** @maxLength 2000 */
+  note: string;
+};
+
+export interface PreparationCommand {
+  requestId: string;
+  /** @maxLength 100 */
+  orderId: string;
+  /** @minimum 1 */
+  storeId: number;
+  /** @maxLength 200 */
+  version: string;
+  action: PreparationCommandAction;
+  /** @maxItems 200 */
+  lines?: PreparationCommandLinesItem[];
+}
+
+export type SundusPreparationParams = {
+/**
+ * Owner branch filter; branch users must match assigned store.
+ * @minimum 1
+ */
+storeId?: number;
+};
+
+export type SundusPreparation200 = {
+  orders: PreparationOrder[];
+  timezone: string;
+};
+
+export type SundusPreparationCommand200 = {
+  order: PreparationOrder;
+  replayed: boolean;
+};
+
+export type SundusPreparationCommand409 = {
+  error: string;
+  order?: PreparationOrder;
+};
+
 export type SundusStaffSalesParams = {
 /**
  * YYYY-MM-DD or today; omitted for all dates

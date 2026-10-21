@@ -1,0 +1,32 @@
+Please refactor ONLY the Frontend UI for the Store Manager's Inventory & Stocktake page. 
+
+CRITICAL CONSTRAINT: Do not alter backend databases or global APIs. Focus strictly on building a modern, highly organized, and 100% functional interactive user interface using Tailwind CSS and local JavaScript handlers. All actions and buttons must be fully operational and clickable.
+
+Please structure the page into the following organized sections:
+
+1. Employee Track & Supervision (مراقبة جرد الموظف)
+- Add a dashboard widget to monitor the store staff's stocktake activity, verify their completed tasks, and display active logs or errors/discrepancies in their checks.
+
+2. Advanced Search & Filter Suite (الفلاتر والبحث بالتاريخ)
+- Include dynamic filter tabs for both Sales and Stock levels.
+- Add a date-range picker input allowing the manager to research and query records by specific [Day / Month / Year] to immediately evaluate total Sales vs Costs.
+
+3. Core Catalog Actions (إضافة/حذف والتبادل بين الفروع)
+- Add quick functional buttons to [Add New Product] or [Remove Product] directly from this view.
+- Build an interactive "Inter-Branch Product Exchange" utility form (طلب تبادل المنتجات بين الفروع) with dropdown destination store selection.
+
+4. Online Orders & Restock Analysis (طلبات الأونلاين وحالة التموين)
+- Display a live list of incoming online orders assigned to this branch, with automated visual badges showing whether the store requires a "Restock Needed" or has "Sufficient Stock".
+
+5. Financial Stocktake Split (الجرد المالي)
+A clean, card-based metrics panel showing:
+- Total Sales Revenue (مجموع المبيعات).
+- Financial Losses (الخسائر المادية).
+
+6. Inventory Stocktake Split (جرد المخزون)
+Structured sub-lists or tabs displaying:
+- Best-Sellers (المنتجات الأكثر مبيعاً).
+- Damaged / Returned Items (المنتجات التالفة أو المرتجعة).
+- Low-Stock Alerts (تنبيه للمنتجات القابلة للنفاذ).
+
+Ensure all absolute dropdowns, modals, and conditional tabs toggle smoothly with clean Tailwind animations, maintaining absolute isolated UI code safety.

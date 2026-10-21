@@ -6,6 +6,7 @@
   "scripts": {
     "test:auth": "LOG_LEVEL=silent tsx --test tests/sundus-auth.test.ts",
     "test:staff-sales": "LOG_LEVEL=silent tsx --test tests/sundus-staff-sales.test.ts",
+    "test:preparation": "LOG_LEVEL=silent tsx --test tests/sundus-preparation.test.ts",
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",

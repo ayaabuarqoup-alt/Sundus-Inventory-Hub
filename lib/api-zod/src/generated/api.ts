@@ -8,6 +8,175 @@
 import * as zod from 'zod';
 
 
+
+
+
+export const SundusPreparationQueryParams = zod.object({
+  "storeId": zod.coerce.number().int().min(1).optional().describe('Owner branch filter; branch users must match assigned store.')
+})
+
+export const SundusPreparationResponse = zod.object({
+  "orders": zod.array(zod.object({
+  "id": zod.string(),
+  "storeId": zod.number().int(),
+  "storeIndex": zod.number().int(),
+  "branch": zod.array(zod.string()),
+  "version": zod.string(),
+  "invalidated": zod.boolean(),
+  "terminal": zod.boolean(),
+  "prepStatus": zod.string(),
+  "orderStatus": zod.string(),
+  "created": zod.coerce.date(),
+  "customer": zod.object({
+  "name": zod.string().nullable(),
+  "contact": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "address": zod.string().nullable(),
+  "instructions": zod.string().nullable(),
+  "handle": zod.string().nullable(),
+  "message": zod.string().nullable(),
+  "source": zod.string().nullable()
+}),
+  "lines": zod.array(zod.object({
+  "id": zod.string(),
+  "productId": zod.number().int(),
+  "name": zod.array(zod.string()),
+  "code": zod.string(),
+  "quantity": zod.number().int(),
+  "unitCents": zod.number().int().nullable(),
+  "lineCents": zod.number().int().nullable(),
+  "instructions": zod.string().nullable(),
+  "status": zod.enum(['Pending', 'Preparing', 'Prepared', 'Needs attention']),
+  "note": zod.string(),
+  "shortage": zod.boolean(),
+  "orderStatus": zod.string()
+})),
+  "productCount": zod.number().int(),
+  "units": zod.number().int(),
+  "preparedLines": zod.number().int(),
+  "subtotalCents": zod.number().int().nullable(),
+  "discountsCents": zod.number().int().nullable(),
+  "deliveryCents": zod.number().int().nullable(),
+  "finalTotalCents": zod.number().int().nullable(),
+  "shortage": zod.boolean(),
+  "approvalMissing": zod.boolean(),
+  "history": zod.array(zod.object({
+  "id": zod.string(),
+  "action": zod.string(),
+  "actor": zod.string(),
+  "name": zod.string(),
+  "time": zod.number(),
+  "before": zod.record(zod.string(), zod.object({
+  "status": zod.enum(['Pending', 'Preparing', 'Prepared', 'Needs attention']),
+  "note": zod.string(),
+  "actor": zod.string(),
+  "time": zod.number()
+})),
+  "after": zod.record(zod.string(), zod.object({
+  "status": zod.enum(['Pending', 'Preparing', 'Prepared', 'Needs attention']),
+  "note": zod.string(),
+  "actor": zod.string(),
+  "time": zod.number()
+}))
+}))
+})),
+  "timezone": zod.string()
+})
+
+
+export const sundusPreparationCommandBodyOrderIdMax = 100;
+
+
+export const sundusPreparationCommandBodyVersionMax = 200;
+
+export const sundusPreparationCommandBodyLinesItemNoteMax = 2000;
+
+export const sundusPreparationCommandBodyLinesMax = 200;
+
+
+
+export const SundusPreparationCommandBody = zod.object({
+  "requestId": zod.string().uuid(),
+  "orderId": zod.string().max(sundusPreparationCommandBodyOrderIdMax),
+  "storeId": zod.number().int().min(1),
+  "version": zod.string().max(sundusPreparationCommandBodyVersionMax),
+  "action": zod.enum(['start', 'save', 'ready', 'handover']),
+  "lines": zod.array(zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['Pending', 'Preparing', 'Prepared', 'Needs attention']),
+  "note": zod.string().max(sundusPreparationCommandBodyLinesItemNoteMax)
+})).max(sundusPreparationCommandBodyLinesMax).optional()
+})
+
+export const SundusPreparationCommandResponse = zod.object({
+  "order": zod.object({
+  "id": zod.string(),
+  "storeId": zod.number().int(),
+  "storeIndex": zod.number().int(),
+  "branch": zod.array(zod.string()),
+  "version": zod.string(),
+  "invalidated": zod.boolean(),
+  "terminal": zod.boolean(),
+  "prepStatus": zod.string(),
+  "orderStatus": zod.string(),
+  "created": zod.coerce.date(),
+  "customer": zod.object({
+  "name": zod.string().nullable(),
+  "contact": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "address": zod.string().nullable(),
+  "instructions": zod.string().nullable(),
+  "handle": zod.string().nullable(),
+  "message": zod.string().nullable(),
+  "source": zod.string().nullable()
+}),
+  "lines": zod.array(zod.object({
+  "id": zod.string(),
+  "productId": zod.number().int(),
+  "name": zod.array(zod.string()),
+  "code": zod.string(),
+  "quantity": zod.number().int(),
+  "unitCents": zod.number().int().nullable(),
+  "lineCents": zod.number().int().nullable(),
+  "instructions": zod.string().nullable(),
+  "status": zod.enum(['Pending', 'Preparing', 'Prepared', 'Needs attention']),
+  "note": zod.string(),
+  "shortage": zod.boolean(),
+  "orderStatus": zod.string()
+})),
+  "productCount": zod.number().int(),
+  "units": zod.number().int(),
+  "preparedLines": zod.number().int(),
+  "subtotalCents": zod.number().int().nullable(),
+  "discountsCents": zod.number().int().nullable(),
+  "deliveryCents": zod.number().int().nullable(),
+  "finalTotalCents": zod.number().int().nullable(),
+  "shortage": zod.boolean(),
+  "approvalMissing": zod.boolean(),
+  "history": zod.array(zod.object({
+  "id": zod.string(),
+  "action": zod.string(),
+  "actor": zod.string(),
+  "name": zod.string(),
+  "time": zod.number(),
+  "before": zod.record(zod.string(), zod.object({
+  "status": zod.enum(['Pending', 'Preparing', 'Prepared', 'Needs attention']),
+  "note": zod.string(),
+  "actor": zod.string(),
+  "time": zod.number()
+})),
+  "after": zod.record(zod.string(), zod.object({
+  "status": zod.enum(['Pending', 'Preparing', 'Prepared', 'Needs attention']),
+  "note": zod.string(),
+  "actor": zod.string(),
+  "time": zod.number()
+}))
+}))
+}),
+  "replayed": zod.boolean()
+})
+
+
 export const sundusStaffSalesQueryOffsetMin = 0;
 export const sundusStaffSalesQueryOffsetMax = 100000;
 

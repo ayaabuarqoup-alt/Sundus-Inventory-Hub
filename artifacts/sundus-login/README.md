@@ -57,6 +57,16 @@ Uncertain network results lock the basket and retain the exact request in actor-
 
 Daily totals use PostgreSQL `AT TIME ZONE 'Asia/Hebron'`, including DST. No branch opening hours are configured, so a day is calendar midnight to midnight. History is date-filterable and paginated (100 receipts/page). Gross recorded sales, transaction count and units are real. Refunds/cancellations are not implemented for walk-in receipts; net sales is explicitly not calculable, not a fabricated zero-refund figure. Completed receipts cannot be edited/deleted. No seed history is converted into staff receipts.
 
+## Assigned-branch online preparation
+
+Store staff/managers use **Online Orders / Orders to Prepare**, separate from walk-in checkout. The owner can use it in a selected branch; company-wide management remains unchanged. GET/POST `/api/sundus-workspace/preparation` is restricted to the assigned branch (owner may select any branch). Online roles retain their existing order UI and shared activity feed but cannot mutate this API.
+
+No schema migration was needed. Branch-portion checklists, per-line status/note/actor/time, readiness and append-only preparation history live in `sundus_live_state.metadata.preparation`; existing `sundus_live_requests` provides idempotency. All changes use the same global-row transaction lock and existing lifecycle/mirror. Progress records no new sale and does not deduct inventory. Start changes confirmed lines to Preparing. Ready requires all current lines Prepared, valid approval and enough physical stock for **all** active holds of each product. It is not payment, dispatch or completion. Actual handover explicitly transitions the whole branch portion to Sent exactly once. Legacy Sent commands cannot bypass readiness for a portion once this flow is active.
+
+Scoped versions include line IDs, quantities, stored amounts, statuses, product identity, real instructions/messages and order revision—not global polling revisions. Concurrent/stale saves return 409 with the latest scoped order. Unsaved browser drafts are retained for explicit comparison/reload, not silently overwritten. Changed order quantities/instructions invalidate prior Prepared/Ready marks. Closed portions reject changes. Preparation issues are persisted in the shared activity visible to authorized owner/online roles; no external notifications are sent.
+
+This endpoint intentionally exposes only assigned-order customer information needed for preparation; general staff workspace responses remain redacted. Stored name/contact/city/source are shown, numeric phone contacts get a call link, reservation notes supply product instructions, and linked Instagram messages/handles are read from the existing relationship. Delivery address and general customer instructions are not currently captured; missing values are labeled “Not supplied”, never inferred from contact/city. Images, variants, delivery fees, discounts and final totals including those fees are likewise unavailable, not invented. Unit prices use genuine saved order amounts; legacy reservation catalog estimates remain explicitly unavailable even after progress is saved. Historical imported sales do not become preparation tasks.
+
 ## Verification
 
 ```sh
@@ -64,6 +74,7 @@ pnpm --filter @workspace/api-spec run codegen
 pnpm run typecheck
 pnpm --filter @workspace/api-server run test:auth
 pnpm --filter @workspace/api-server run test:staff-sales
+pnpm --filter @workspace/api-server run test:preparation
 pnpm --filter @workspace/sundus-login run test
 pnpm --filter @workspace/api-server run build
 PORT=5173 BASE_PATH=/ pnpm --filter @workspace/sundus-login run build

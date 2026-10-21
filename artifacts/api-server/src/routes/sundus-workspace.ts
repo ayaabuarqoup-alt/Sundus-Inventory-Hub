@@ -7,6 +7,8 @@ import { account, transaction, AuthError, fail } from "../lib/sundus-auth";
 import { hydrate, mirror, scopedState, type Metadata } from "../lib/live-workspace";
 import { commandSchema } from "../lib/live-command";
 import staffSales from "./sundus-staff-sales";
+import preparation from "./sundus-preparation";
+import { flowActive } from "../lib/preparation";
 
 const router = Router();
 router.use(cookieParser());
@@ -22,6 +24,7 @@ router.use((req, res, next) => {
   next();
 });
 router.use("/staff-sales", staffSales);
+router.use("/preparation", preparation);
 router.all(["/", "/command"], async (req, res) => {
   if (!((req.path === "/" && req.method === "GET") || (req.path === "/command" && req.method === "POST"))) { res.sendStatus(405); return; }
   try {
@@ -50,6 +53,12 @@ router.all(["/", "/command"], async (req, res) => {
           if (actor.role === "store_staff" && command.kind === "editOrder") fail(403,"Staff prepare and hand over orders; order edits require a manager.");
           if (command.kind === "act" && ["preparing","sent"].includes(command.action)
             && !["owner","store_manager","store_staff"].includes(actor.role)) fail(403, "Fulfillment is restricted to the assigned branch or owner.");
+          if(command.kind==="act"&&command.action==="sent"){
+            const line=fresh.records.find(r=>r.id===command.id);
+            if(line&&actor.role!=="owner"&&loaded.storeIds[line.draft.store]!==Number(actor.store_id))fail(403,"Assigned branch only.");
+            if(flowActive(loaded.meta,fresh,command.id,loaded.storeIds))
+              fail(409,"Use the preparation page to confirm ready and hand over this entire branch portion.");
+          }
           // Actors and branch edit scopes always derive from the authenticated DB account.
           if (command.kind === "editOrder") command.scope = actor.role.startsWith("store_")
             ? loaded.state.members!.find(m => m.id === actor.id)?.store : undefined;
