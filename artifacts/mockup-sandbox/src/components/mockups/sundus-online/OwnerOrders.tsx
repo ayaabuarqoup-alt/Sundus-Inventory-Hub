@@ -13,6 +13,7 @@ import {
 } from "./OwnerUI";
 import { OwnerHistory } from "./OwnerReports";
 import { OrderGroups } from "./OrderGroups";
+import { OrderEditControl } from "./OrderEditControl";
 import { uniqueOrderCount } from "./branches";
 export function OwnerOrders(p: OwnerProps) {
   const { state, ar, t, actor, now, run, offline } = p,
@@ -67,6 +68,12 @@ export function OwnerOrders(p: OwnerProps) {
           : t("BRANCH WORKFLOW", "سير عمل الفرع")}
       </div>
       <h2>{t("Orders & Reservations", "الطلبات والحجوزات")}</h2>
+      <p className="note">
+        {t(
+          "Edit active orders from their overview or details. Any Sent, Cancelled or Expired portion locks the entire order. Branch managers edit only their assigned branch.",
+          "عدّل الطلبات النشطة من ملخصها أو تفاصيلها. أي جزء أُرسل أو أُلغي أو انتهى يمنع تعديل الطلب كاملاً. مدير الفرع يعدّل فرعه فقط.",
+        )}
+      </p>
       <p className="note">
         {t(
           "Reserved → Confirmed → Preparing → Sent. Only Reserved auto-expires. Cancellation requires a reason; every change is logged.",
@@ -152,6 +159,7 @@ export function OwnerOrders(p: OwnerProps) {
         {rows.length} {t("reservation lines", "أسطر حجز")}
       </p>
       <OrderGroups
+        controls={(id) => <OrderEditControl {...p} id={id} />}
         records={rows}
         groups={state.groups}
         scope={p.scope}
@@ -199,6 +207,7 @@ export function OwnerOrders(p: OwnerProps) {
       {!rows.length && <Empty t={t} />}
       {detail && (
         <section className="card sage">
+          {!detail.groupId && <OrderEditControl {...p} id={detail.id} />}
           {detail.groupId && (
             <p className="note">
               {t("Company order", "طلب الشركة")}: <bdi>{detail.groupId}</bdi> ·{" "}

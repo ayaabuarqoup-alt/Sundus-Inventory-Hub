@@ -78,11 +78,25 @@ export function scopedState(
     ),
     groups: state.groups
       ?.filter((g) => records.some((r) => r.groupId === g.id))
-      .map((g) => ({ ...g, requested: [], approved: [] })),
+      .map((g) => ({
+        ...g,
+        requested: [],
+        approved: [],
+        currentRequested: [],
+        originalApproval: undefined,
+        edits: undefined,
+        editBlocked: state.records.some(
+          (r) =>
+            r.groupId === g.id &&
+            !["Reserved", "Confirmed", "Preparing"].includes(r.status),
+        ),
+      })),
     owner: { ...d, movements: d.movements.filter((m) => m.store === scope) },
   };
 }
 export function commandInScope(state: State, c: Command, scope: number) {
+  if (c.kind === "editOrder")
+    return c.scope === scope && c.allocations.every((a) => a.store === scope);
   if (c.kind === "act")
     return state.records.some((r) => r.id === c.id && r.draft.store === scope);
   if (c.kind === "owner") {

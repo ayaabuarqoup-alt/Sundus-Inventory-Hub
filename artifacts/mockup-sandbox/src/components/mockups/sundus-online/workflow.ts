@@ -7,6 +7,7 @@ import {
   type MemberAction,
   type MemberCommand,
 } from "./members";
+import { editOrder, type EditOrderCommand } from "./orderEditing";
 import {
   ownerData,
   ownerTransition,
@@ -80,6 +81,7 @@ export type State = {
   activities: Activity[];
 };
 export type Command =
+  | EditOrderCommand
   | AllocationCommand
   | OwnerCommand
   | MemberCommand
@@ -191,6 +193,7 @@ export function transition(
   if (command.kind === "tick") return { state };
   if (command.kind === "allocate")
     return createAllocatedOrder(state, command, now);
+  if (command.kind === "editOrder") return editOrder(state, command, now);
   if (command.kind === "owner") return ownerTransition(state, command, now);
   if (command.kind === "member") return manageMember(state, command, now);
   const member = activeActors(membersFor(state)).find(

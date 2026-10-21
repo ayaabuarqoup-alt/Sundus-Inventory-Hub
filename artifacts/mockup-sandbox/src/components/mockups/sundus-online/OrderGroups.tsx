@@ -1,4 +1,5 @@
 import type { Reservation } from "./data";
+import type { ReactNode } from "react";
 import type { OrderGroup } from "./allocations";
 import { aggregateStatus, orderKey } from "./branches";
 import { useCatalog } from "./CatalogContext";
@@ -11,12 +12,14 @@ export function OrderGroups({
   scope,
   t,
   ar,
+  controls,
 }: {
   records: Reservation[];
   groups?: OrderGroup[];
   scope?: number;
   t: T;
   ar: boolean;
+  controls?: (id: string) => ReactNode;
 }) {
   const catalog = useCatalog(),
     keys = [...new Set(records.filter((r) => r.groupId).map(orderKey))];
@@ -50,6 +53,87 @@ export function OrderGroups({
                 "إجراءات الأسطر متاحة في تفاصيل الحجوزات أدناه.",
               )}
             </p>
+            {controls?.(id)}
+            {scope === undefined && group?.originalApproval && (
+              <p>
+                {t("Original approval snapshot", "الموافقة الأصلية المحفوظة")}:{" "}
+                {group.originalApproval.approved
+                  .map(
+                    (r) =>
+                      `${catalog.products[r.product]?.name[ar ? 1 : 0]} × ${r.requested}`,
+                  )
+                  .join(" · ")}{" "}
+                ·{" "}
+                {group.originalApproval.agreement
+                  ? t("Explicit partial approval", "موافقة صريحة على طلب جزئي")
+                  : t("Original full order", "الطلب الأصلي الكامل")}
+              </p>
+            )}
+            {scope === undefined && group?.currentRequested && (
+              <p>
+                {t("Latest requested quantities", "آخر كميات مطلوبة")}:{" "}
+                {group.currentRequested
+                  .map(
+                    (r) =>
+                      `${catalog.products[r.product]?.name[ar ? 1 : 0]} × ${r.requested}`,
+                  )
+                  .join(" · ")}
+              </p>
+            )}
+            {!!group?.revision && (
+              <p className="note">
+                {t("Edited order · revision", "طلب معدّل · مراجعة")}{" "}
+                {group.revision}.{" "}
+                {t(
+                  "Review updated quantities and branch preparation details below.",
+                  "راجع الكميات المعدلة وتفاصيل تجهيز الفروع أدناه.",
+                )}
+              </p>
+            )}
+            {scope === undefined && !!group?.edits?.length && (
+              <details>
+                <summary>
+                  {t(
+                    "Customer approval & edit history",
+                    "سجل موافقات الزبون والتعديلات",
+                  )}
+                </summary>
+                {group.edits.map((e) => (
+                  <div className="note" key={e.token}>
+                    <strong>
+                      {new Date(e.time).toLocaleString(ar ? "ar" : "en")} ·{" "}
+                      {e.agreement
+                        ? t(
+                            "Explicit customer approval recorded",
+                            "سُجلت موافقة الزبون الصريحة",
+                          )
+                        : t(
+                            "No new customer approval recorded",
+                            "لم تُسجل موافقة جديدة",
+                          )}
+                    </strong>
+                    <p>
+                      {t("Before", "قبل")}:{" "}
+                      {e.before
+                        .map(
+                          (r) =>
+                            `${catalog.products[r.draft.product]?.name[ar ? 1 : 0]} / ${catalog.stores[r.draft.store][ar ? 1 : 0]} × ${r.draft.qty}`,
+                        )
+                        .join(" · ")}
+                    </p>
+                    <p>
+                      {t("After", "بعد")}:{" "}
+                      {e.after
+                        .map(
+                          (r) =>
+                            `${catalog.products[r.draft.product]?.name[ar ? 1 : 0]} / ${catalog.stores[r.draft.store][ar ? 1 : 0]} × ${r.draft.qty}`,
+                        )
+                        .join(" · ")}
+                    </p>
+                  </div>
+                ))}
+              </details>
+            )}
             {scope === undefined && group && (
               <>
                 <p>

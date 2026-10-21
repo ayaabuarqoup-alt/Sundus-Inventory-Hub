@@ -2,9 +2,20 @@ import type { Draft, Reservation } from "./data";
 import { membersFor } from "./members";
 import { ownerData } from "./ownerLogic";
 import { inventoryFor, transition, type State } from "./workflow";
+import type { OrderRevision } from "./orderEditing";
 export type RequestLine = { product: number; requested: number };
 export type Allocation = { product: number; store: number; quantity: number };
 export type OrderGroup = {
+  revision?: number;
+  holdDeadline?: number;
+  currentRequested?: RequestLine[];
+  edits?: OrderRevision[];
+  editBlocked?: boolean;
+  originalApproval?: {
+    requested: RequestLine[];
+    approved: RequestLine[];
+    agreement: boolean;
+  };
   id: string;
   token: string;
   actor: string;
@@ -133,6 +144,45 @@ export function validateAllocation(
     return "agreement";
   return undefined;
 }
+export function proposeAllocations(
+  state: State,
+  city: string,
+  requested: RequestLine[],
+  scope?: number,
+) {
+  const ranked = recommendBranches(state, city, requested).filter(
+    (r) => scope === undefined || r.store === scope,
+  );
+  if (!ranked.length)
+    return {
+      known: false,
+      allocations: [] as Allocation[],
+      shortages: requested.map((r) => ({ ...r })),
+    };
+  const full = ranked.find((r) => r.eligible);
+  const stock = inventoryFor(state);
+  const allocations: Allocation[] = [],
+    shortages: RequestLine[] = [];
+  for (const r of requested) {
+    let left = r.requested;
+    for (const branch of full ? [full] : ranked) {
+      const quantity = Math.min(
+        left,
+        Math.max(
+          0,
+          stock.find((i) => i.product === r.product && i.store === branch.store)
+            ?.available ?? 0,
+        ),
+      );
+      if (quantity > 0)
+        allocations.push({ product: r.product, store: branch.store, quantity });
+      left -= quantity;
+      if (left <= 0) break;
+    }
+    if (left > 0) shortages.push({ product: r.product, requested: left });
+  }
+  return { known: true, allocations, shortages };
+}
 export function createAllocatedOrder(
   state: State,
   c: AllocationCommand,
@@ -232,8 +282,12 @@ export function createAllocatedOrder(
     // Use the same transition and audit path, on the unpublished transaction.
     // Any failure rolls back every line, group and audit entry.
     for (const id of ids) {
-      const result = transition(next, {kind:"act",actor:c.actor,id,action:"confirmed"}, now);
-      if (result.error) return {state,error:result.error};
+      const result = transition(
+        next,
+        { kind: "act", actor: c.actor, id, action: "confirmed" },
+        now,
+      );
+      if (result.error) return { state, error: result.error };
       next = result.state;
     }
   }

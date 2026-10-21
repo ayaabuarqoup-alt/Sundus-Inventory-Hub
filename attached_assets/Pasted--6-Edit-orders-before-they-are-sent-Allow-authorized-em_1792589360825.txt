@@ -1,0 +1,22 @@
+### 6. Edit orders before they are sent
+- Allow authorized employees to edit an existing order while it has not yet reached `Sent` or a terminal status such as `Cancelled` or `Expired`.
+- Employees should be able to add or remove products and change quantities.
+- Before saving changes, recheck stock availability across the relevant branches and recalculate the branch allocations.
+- Update the stock reservations and order totals consistently. Never double-reserve stock or release the same quantity twice.
+- If an order is already `Confirmed` or `Preparing`, clearly show that it is being edited and update the affected branch allocations and preparation details.
+- If the edit cannot be completed safely because stock is insufficient or a branch allocation cannot be updated, explain the problem and do not partially apply the changes.
+- Preserve the original requested quantities and any customer-approved partial quantities where relevant. If an edit changes quantities that the customer previously approved, require the employee to record the customer's approval before saving the revised confirmed order.
+- Do not allow editing `Sent`, `Cancelled`, or `Expired` orders. Keep the existing role permissions.
+
+### 7. Recommend the nearest suitable branch and split orders when needed
+- Ask the employee to enter the customer's city or area manually. Do not request GPS or precise location.
+- Use the existing fictional/mock branch-distance data to recommend the nearest suitable branch.
+- Consider both distance and available stock. The nearest branch should be recommended only if it can fulfill the request; otherwise, explain why another branch or a multi-branch allocation is needed.
+- If one branch cannot fulfill the complete cart, automatically propose an allocation across multiple branches based on available quantities, while prioritizing nearby suitable branches where practical.
+- Keep the request as one order with branch-level allocations. Show each branch, its allocated products and quantities, and the availability breakdown.
+- Let the employee review and adjust the proposed allocation before submitting the order.
+- If the combined stock across all branches is insufficient, let the employee revise the quantities or propose a partial order. Require explicit customer approval before confirming any reduced order.
+- Do not add delivery, pickup, inter-branch transportation, or routing logistics. This feature only recommends branches and distributes the order quantities.
+- Reuse the current multi-branch implementation and mock data. Do not invent real distances or claim that recommendations are based on live location.
+
+Test order editing in `Reserved`, `Confirmed`, and `Preparing` states; verify that `Sent`, `Cancelled`, and `Expired` orders cannot be edited. Also test nearest-branch recommendations, multi-branch allocation, insufficient combined stock, and stock consistency after edits.

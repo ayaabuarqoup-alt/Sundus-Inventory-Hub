@@ -1,0 +1,4 @@
+.manager-overview .manager-stock-pulse { animation: manager-alert-breathe 2.8s ease-in-out infinite; }
+@keyframes manager-alert-breathe { 0%,100% {opacity:.15} 50% {opacity:.75} }
+@media (prefers-reduced-motion:reduce) { .manager-overview .manager-stock-pulse {animation:none;opacity:.35} }
+.manager-overview input:focus-visible,.manager-overview button:focus-visible {outline:3px solid #75835a;outline-offset:3px}

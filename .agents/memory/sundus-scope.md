@@ -74,3 +74,9 @@ The unified cart has two final submission choices: Reserved for undecided custom
 **Why:** The employee-order brief explicitly requires one reviewed cart and direct preparation without introducing another status.
 
 **How to apply:** Commit all allocations together; direct Confirmed orders retain stock holds but never auto-expire. Partial consent applies to both choices.
+
+Order edits are allowed before terminal outcomes, with atomic stock revalidation and preserved request/approval history. Changed approved quantities require renewed customer consent. Changed Preparing lines return to Confirmed for preparation review; unchanged lines retain progress.
+
+**Why:** The editing brief requires safe stock changes and clear handling of already-preparing orders without partial application.
+
+**How to apply:** Credit existing holds during validation, preserve original expiry deadlines, and prohibit editing parents containing Sent, Cancelled or Expired portions. Use mock nearest-first proposals with manual overrides, never live-location claims.

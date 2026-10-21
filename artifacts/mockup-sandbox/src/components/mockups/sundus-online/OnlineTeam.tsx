@@ -32,7 +32,11 @@ export function OnlineTeam() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [token, setToken] = useState("");
   const [flow, setFlow] = useState(0);
-  const [cartEntry,setCartEntry]=useState<{id:string;product:number;quantity:number}>();
+  const [cartEntry, setCartEntry] = useState<{
+    id: string;
+    product: number;
+    quantity: number;
+  }>();
   const {
     state,
     inventory,
@@ -272,20 +276,20 @@ export function OnlineTeam() {
             />
           )}
           {!operational && (
-            <div hidden={screen!=="allocate"}>
-            <AllocateOrder
-              key={actor}
-              entry={cartEntry}
-              state={state}
-              actor={actor}
-              ar={ar}
-              t={t}
-              now={now}
-              offline={offline}
-              run={run}
-              scenario={scenario}
-              onOrders={() => setScreen("team")}
-            />
+            <div hidden={screen !== "allocate"}>
+              <AllocateOrder
+                key={actor}
+                entry={cartEntry}
+                state={state}
+                actor={actor}
+                ar={ar}
+                t={t}
+                now={now}
+                offline={offline}
+                run={run}
+                scenario={scenario}
+                onOrders={() => setScreen("team")}
+              />
             </div>
           )}
           {!operational && screen === "stock" && (
@@ -298,7 +302,14 @@ export function OnlineTeam() {
                 </div>
               )}
               <Stock
-                onCart={(product,quantity)=>{setCartEntry({id:crypto.randomUUID(),product,quantity:Number(quantity)});setScreen("allocate");}}
+                onCart={(product, quantity) => {
+                  setCartEntry({
+                    id: crypto.randomUUID(),
+                    product,
+                    quantity: Number(quantity),
+                  });
+                  setScreen("allocate");
+                }}
                 inventory={inventory}
                 ar={ar}
                 t={t}
@@ -329,6 +340,7 @@ export function OnlineTeam() {
           )}
           {!operational && screen === "team" && (
             <Team
+              state={state}
               groups={state.groups}
               members={members}
               key={actor}

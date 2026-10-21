@@ -1,6 +1,7 @@
 import {useState,type FormEvent} from 'react';
 import {Plus,Users,Pencil,Trash2,RotateCcw,MapPin,ShieldCheck,UserRound,LockKeyhole} from 'lucide-react';
 import {Shell,useS,stores,roles,roleNames,Modal,type Role} from './_shared';
+import {ManagerOverview} from './ManagerOverview';
 
 type Person={en:string;ar:string;role:Role;store:number;active:boolean;pending?:boolean};
 
@@ -43,6 +44,7 @@ function TeamContent(){
   };
 
   return <div className="grid gap-5">
+    {role==='store_manager'&&<ManagerOverview/>}
     <div className="card sage row between">
       <div className="row"><Users size={30}/><div>
         <h2>{owner?t('Everyone, together','الجميع معاً'):t('Your Ramallah team','فريقك في رام الله')}</h2>

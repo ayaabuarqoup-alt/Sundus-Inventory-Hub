@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useCatalog } from "./CatalogContext";
 import { OrderGroups } from "./OrderGroups";
+import { OrderEditControl } from "./OrderEditControl";
 import type { OrderGroup } from "./allocations";
 import { uniqueOrderCount } from "./branches";
 import { isLead, memberActionNames, seedMembers, type Member } from "./members";
@@ -12,6 +13,7 @@ import {
   type Action,
   type Activity,
   type Command,
+  type State,
 } from "./workflow";
 import { Summary, dateText, type T } from "./ui";
 
@@ -187,6 +189,7 @@ export function ActivityLog({
   );
 }
 type Props = {
+  state: State;
   groups?: OrderGroup[];
   members: Member[];
   records: Reservation[];
@@ -196,9 +199,10 @@ type Props = {
   t: T;
   now: number;
   offline: boolean;
-  run: (c: Command) => { error?: string };
+  run: (c: Command) => { state: State; error?: string };
 };
 export function Team({
+  state,
   groups,
   members,
   records,
@@ -415,7 +419,25 @@ export function Team({
       <p>
         {uniqueOrderCount(filtered)} {t("unique orders", "طلبات فريدة")}
       </p>
+      <p className="note">
+        {t(
+          "Edit eligible orders from their overview or details. Orders with any Sent, Cancelled or Expired portion cannot be edited.",
+          "عدّل الطلبات المؤهلة من ملخصها أو تفاصيلها. لا يمكن تعديل طلب يحتوي أي جزء أُرسل أو أُلغي أو انتهى.",
+        )}
+      </p>
       <OrderGroups
+        controls={(id) => (
+          <OrderEditControl
+            state={state}
+            actor={actor}
+            ar={ar}
+            t={t}
+            now={now}
+            offline={offline}
+            run={run}
+            id={id}
+          />
+        )}
         records={visible.filter(
           (r) => r.groupId && filtered.some((f) => f.groupId === r.groupId),
         )}
@@ -473,6 +495,18 @@ export function Team({
           className="card sage team-detail"
           aria-label={t("Reservation details", "تفاصيل الحجز")}
         >
+          {!detail.groupId && (
+            <OrderEditControl
+              state={state}
+              actor={actor}
+              ar={ar}
+              t={t}
+              now={now}
+              offline={offline}
+              run={run}
+              id={detail.id}
+            />
+          )}
           <div className="row between">
             <h2>
               <bdi>{detail.id}</bdi>
