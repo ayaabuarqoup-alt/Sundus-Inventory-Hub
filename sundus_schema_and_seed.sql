@@ -50,28 +50,16 @@ CREATE TABLE sales_orders (
 CREATE TABLE app_users (
   user_id    SERIAL PRIMARY KEY,
   full_name  TEXT NOT NULL,
-  -- Nullable until invitation setup; never seed real login credentials.
-  email      TEXT,                       -- case-insensitive uniqueness enforced below
-  phone      TEXT UNIQUE,                -- normalize country code/format before saving
-  pin_hash   TEXT,                       -- salted, peppered PIN hash; NEVER the plain-text PIN
-  pin_changed_at TIMESTAMPTZ,             -- set when an invitation is accepted or PIN is changed
-  last_login_at  TIMESTAMPTZ,             -- last successful sign-in
-  failed_login_attempts INT NOT NULL DEFAULT 0 CHECK (failed_login_attempts >= 0),
-  locked_until TIMESTAMPTZ,               -- temporary account lockout; also rate-limit by IP
+  email      TEXT UNIQUE,
+  phone      TEXT,
+  pin_hash   TEXT,                        -- set on first login via invite
   role       TEXT NOT NULL CHECK (role IN ('owner','store_manager','store_staff','online_lead','online_agent')),
   store_id   INT REFERENCES stores(store_id),   -- required for store_manager/store_staff
   active     BOOLEAN NOT NULL DEFAULT TRUE,
   invited_by INT REFERENCES app_users(user_id),
   created_at TIMESTAMP NOT NULL DEFAULT now(),
-  CHECK ((role IN ('store_manager','store_staff')) = (store_id IS NOT NULL)),
-  CHECK (email IS NULL OR (email = btrim(email) AND email <> '')),
-  CHECK (phone IS NULL OR (phone = btrim(phone) AND phone <> '')),
-  CHECK (pin_hash IS NULL OR (btrim(pin_hash) <> '' AND (email IS NOT NULL OR phone IS NOT NULL)))
+  CHECK ((role IN ('store_manager','store_staff')) = (store_id IS NOT NULL))
 );
-CREATE UNIQUE INDEX app_users_email_login_unique ON app_users (lower(email))
-  WHERE email IS NOT NULL;
--- Invitation/reset secrets and session tokens belong in separate tables as hashes.
--- These fields do not replace the running app's separate sundus_auth_* tables.
 ALTER TABLE store_inventory ADD FOREIGN KEY (updated_by) REFERENCES app_users(user_id);
 
 CREATE TABLE reservations (
