@@ -10,6 +10,7 @@ import {
 } from "@workspace/api-client-react";
 import "./sundus.css";
 import { invitationTokenFromLink, pinPairValid } from "./auth-input";
+import { SignedInWorkspace } from "./SignedInWorkspace";
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 }, mutations: { retry: false } } });
 // Consume fragments immediately; never send invitation secrets in URLs, analytics, or storage.
@@ -52,7 +53,15 @@ function TeamAccess() {
     catch { setError(t("Unable to complete this request. Check your details, wait a little and try again, or contact your manager.", "تعذّر إكمال الطلب. تحقّق من بياناتك وانتظر قليلاً ثم حاول مجدداً، أو تواصل مع مديرك.")); }
   };
   const user = query.data?.user;
-  return <div className="sundus" dir={arabic ? "rtl" : "ltr"}>
+  if (user && !query.isError && !query.isLoading && !invitation) {
+    return <SignedInWorkspace key={user.id} arabic={arabic} setArabic={setArabic}
+      account={<Account user={user} t={t} run={run}/>}
+      feedback={<>{notice && <p className="note" role="status">{notice}</p>}{error && <p className="note error" role="alert">{error}</p>}</>}
+      logoutPending={logout.isPending}
+      onLogout={() => { void run(async () => { await logout.mutateAsync(); cache.clear(); await query.refetch(); }); }}
+    />;
+  }
+  return <div className="sundus-auth-shell"><div className="sundus" dir={arabic ? "rtl" : "ltr"}>
     <header><div className="brand"><span className="brandmark"><Package size={25}/></span>{t("Sundus Stock", "مخزون سندس")}</div>
       <div className="row"><span className="chip connection"><Wifi size={14}/>{online ? t("Connected", "متصل") : t("Offline", "غير متصل")}</span>
         <button onClick={() => setArabic(!arabic)}><Globe size={16}/>{arabic ? "English" : "العربية"}</button>
@@ -107,7 +116,7 @@ function TeamAccess() {
           </>}
         </section></div>}
     </main>
-  </div>;
+  </div></div>;
 }
 type Runner = (work: () => Promise<unknown>, success?: string) => Promise<void>;
 function Account({ user, t, run }: { user: Person; t: Translate; run: Runner }) {

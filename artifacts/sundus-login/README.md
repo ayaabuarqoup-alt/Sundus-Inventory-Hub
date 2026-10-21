@@ -1,6 +1,8 @@
 # Sundus Stock — Team Access
 
-Graduated from the approved Sundus login and invitation mockups, without modifying them. This app provides invitation-only custom four-digit PIN authentication, account settings, and scoped access management. It does not connect prototype inventory screens or modify the existing inventory tables.
+Graduated from the approved Sundus login, invitation, and online-team mockups, without modifying them. This app provides invitation-only custom four-digit PIN authentication, account settings, and scoped access management. After sign-in, the approved online-team workspace opens on Order cart as an explicitly labeled **frontend demo**. Its fictional orders, stock, customers, and role exploration are local memory only: no live inventory or reservation APIs are connected, and no existing inventory tables are modified.
+
+The demo is independently copied into `src/workspace`, lazy-loaded behind real authentication, and isolated with `.sundus-demo` CSS. Use **My account** for real account/PIN/team access management; the demo role selector never changes real identity or permissions. Language is shared across both views. Demo state survives switching to My account and back, but is discarded on logout, account change, or reload. The demo's own review controls are simulations only.
 
 ## Development setup
 
