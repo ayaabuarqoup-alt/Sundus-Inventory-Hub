@@ -6,6 +6,7 @@ import { useSundusAccount, useSundusLogin, useSundusLogout, useSundusChangePin, 
   useSundusUserAction, useSundusValidateLink, useSundusAcceptLink, type Person, type Role, type IssuedLink } from "@workspace/api-client-react";
 import { SignedInWorkspace } from "./SignedInWorkspace";
 import { pinPairValid } from "./auth-input";
+import { clearStaffCounts } from "./workspace/staffCountTools";
 import "./sundus.css";
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 }, mutations: { retry: false } } });
@@ -34,7 +35,7 @@ function TeamAccess() {
   const user=account.data?.user;
   if(user&&!account.isError&&!token) return <SignedInWorkspace key={user.id} accountId={user.id} arabic={arabic} setArabic={setArabic}
     account={<Account user={user} t={t} run={run}/>} feedback={feedback} logoutPending={logout.isPending}
-    onLogout={()=>void run(async()=>{await logout.mutateAsync();cache.clear();await account.refetch();})}/>;
+    onLogout={()=>void run(async()=>{await logout.mutateAsync();clearStaffCounts();cache.clear();await account.refetch();})}/>;
   return <div className="sundus-auth-shell"><div className="sundus" dir={arabic?"rtl":"ltr"}>
     <header><div className="brand"><span className="brandmark"><Package size={25}/></span>{t("Sundus Stock","مخزون سندس")}</div><button onClick={()=>setArabic(!arabic)}><Globe size={16}/>{arabic?"English":"العربية"}</button></header>
     <main>{feedback}{account.isLoading?<p className="note" role="status">{t("Loading…","جارٍ التحميل…")}</p>:account.isError?<section className="note error"><p>{t("Unable to load your account.","تعذّر تحميل حسابك.")}</p><button onClick={()=>account.refetch()}>{t("Try again","حاول مجدداً")}</button></section>:

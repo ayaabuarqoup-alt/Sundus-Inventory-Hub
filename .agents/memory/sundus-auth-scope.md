@@ -27,6 +27,12 @@ Manager stocktake enhancements were explicitly authorized as frontend-only. Open
 
 **How to apply:** Keep those limitations visible. Obtain separate authorization before persisting official count sessions, submitting restock requests, or recording damage/returns and calculating financial losses.
 
+Store Staff Count design integration retains explicitly local reviewed drafts, not manager-submitted records, until an official stocktake workflow is separately authorized.
+
+**Why:** Faithfully applying a design is not by itself authorization for a new approval workflow. Preserving local draft behavior avoids falsely claiming a manager has received or approved discrepancies.
+
+**How to apply:** Keep the faithful Count interface backed by real branch stock for comparison, but label draft storage, review history and exports as local-only. Require separate approval before adding official submissions or automatic adjustments.
+
 The later Online Order Preparation brief explicitly requires assigned-store staff and managers to see available customer details, overriding the earlier customer-hidden preparation design. This does not authorize company-wide customer access.
 
 **Why:** Employees must verify products, quantities and customer-specific instructions before handover; the user now expressly requested these details.

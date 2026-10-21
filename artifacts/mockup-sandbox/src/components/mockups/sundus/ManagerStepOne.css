@@ -1,0 +1,33 @@
+.sm-step-one input:not([type="checkbox"]),.sm-step-one select {
+  display:block;
+  width:100%;
+  min-width:0;
+  min-height:44px;
+  margin-top:7px;
+  padding:10px 12px;
+  border:1px solid #d9dece;
+  border-radius:11px;
+  background:#f9f8f1;
+  color:#30362a;
+  font:inherit;
+  font-size:13px;
+}
+.sm-step-one input:focus-visible,.sm-step-one select:focus-visible,.sm-step-one button:focus-visible {
+  outline:2px solid #718454;
+  outline-offset:3px;
+}
+.sm-step-one .sm-search input {
+  margin:0;
+  padding:0;
+  min-height:20px;
+  border:0;
+  background:transparent;
+  border-radius:0;
+}
+.sm-step-one .sm-search {min-height:44px}
+.sm-step-one .sm-btn {min-height:40px}
+.sm-step-one .sm-card {margin-bottom:0}
+@media (max-width:640px) {
+  .sm-step-one .sm-card {padding:18px}
+  .sm-step-one h2 {font-size:21px}
+}

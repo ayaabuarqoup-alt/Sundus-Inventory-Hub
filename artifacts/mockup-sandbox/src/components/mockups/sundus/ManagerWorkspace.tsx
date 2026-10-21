@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Package, MapPin, Users, ClipboardCheck, Pencil, Search, X, ShieldCheck, TrendingUp, AlertTriangle, Check, ArrowUpRight } from "lucide-react";
 import "./ManagerWorkspace.css";
+import { ManagerStepOne } from "./ManagerStepOne";
 
 type Person = { id: number; name: string; arabic: string; email: string; phone: string; branch: number; role: "manager" | "staff" };
 const branches = [["Ramallah", "رام الله"], ["Nablus", "نابلس"], ["Hebron", "الخليل"], ["Bethlehem", "بيت لحم"]];
@@ -36,6 +37,7 @@ export function ManagerWorkspace() {
       <nav aria-label={t("Manager pages", "صفحات المدير")}><button aria-selected={tab === "inventory"} onClick={() => navigate("inventory")}><ClipboardCheck size={17}/>{t("Stocktake & inventory", "الجرد والمخزون")}</button><button aria-selected={tab === "staff"} onClick={() => navigate("staff")}><Users size={17}/>{t("Staff directory", "دليل الموظفين")}</button></nav>
       {message && <div className="sm-banner" role="status"><Check size={17}/>{message}<button className="sm-btn" style={{ marginInlineStart: "auto", padding: 5 }} aria-label={t("Dismiss", "إغلاق")} onClick={() => setMessage("")}><X size={14}/></button></div>}
       {tab === "inventory" && <>
+        <ManagerStepOne ar={ar}/>
         <div className="sm-panels min-w-0">
           <section className="sm-card sm-sales"><div className="sm-flex"><h2>{t("Sales Performance", "أداء المبيعات")}</h2><TrendingUp size={19} color="#53603d"/></div><p className="sm-tiny">{t("RAMALLAH · LAST 7 DAYS · SAMPLE", "رام الله · آخر ٧ أيام · بيانات توضيحية")}</p><div className="sm-flex"><div><div className="sm-stat">₪ 12,845</div><span className="sm-tiny">{t("Completed sales", "مبيعات مكتملة")}</span></div><span className="sm-dot"><ArrowUpRight size={12} style={{ display: "inline" }}/> 8.4% {t("vs. last week", "عن الأسبوع السابق")}</span></div><div className="sm-trend" aria-label={t("Illustrative weekly sales chart", "رسم توضيحي للمبيعات الأسبوعية")}>{[44, 67, 55, 88, 59, 76, 95].map((h, i) => <span key={i} style={{ height: `${h}%` }}/>)}</div><div className="sm-flex sm-tiny"><span>{t("Tuesday", "الثلاثاء")}</span><span>{t("Monday", "الاثنين")}</span></div><div className="sm-inline sm-footnote"><div><strong>17</strong><p className="sm-tiny">{t("Completed orders", "طلبات مكتملة")}</p></div><div><strong>2</strong><p className="sm-tiny">{t("Cancelled", "ملغاة")}</p></div></div></section>
           <section className="sm-card"><div className="sm-flex"><h3>{t("Inventory Monitoring", "مراقبة المخزون")}</h3><ClipboardCheck size={19} color="#53603d"/></div><p>{t("Opening count · Morning shift", "الجرد الافتتاحي · الوردية الصباحية")}</p><div className="sm-flex"><strong>{savedCounts.reduce((sum, n) => sum + Number(n), 0)} {t("on-hand units", "وحدة فعلية")}</strong><span className="sm-dot">{t("5 lines checked", "٥ أصناف مراجعة")}</span></div><div className="sm-track"><i style={{ width: "100%" }}/></div><p className="sm-tiny">{t("Updates when you save this preview count.", "يتحدث عند حفظ الجرد في هذه المعاينة.")}</p></section>
