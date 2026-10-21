@@ -68,6 +68,8 @@
  & .bw-reference{margin-top:24px} & .bw-reference summary{cursor:pointer;padding:16px}
  & .bw-dialog{border:1px solid var(--bw-border);border-radius:22px;background:#fbfaf5;color:#34382c;padding:25px;width:min(640px,94vw);max-height:88dvh;overflow:auto;margin:auto}
  & .bw-dialog::backdrop{background:#26321c88} & .bw-dialog header{display:flex;justify-content:space-between;gap:16px}
+ & .bw-dialog[data-fallback="true"][open]{display:block;position:fixed;inset:0;z-index:1000;height:fit-content;box-shadow:0 0 0 100vmax #26321c88}
+ & .bw-dialog:not([open]){display:none}
  & .bw-history{margin-inline-end:12px;height:90dvh}
  & .bw-review{display:grid;gap:15px;margin-top:22px} & .bw-review>div,& .bw-review>section{padding:14px;background:#f2f3e9;border-radius:12px}
  &[dir=rtl] h1{letter-spacing:0}

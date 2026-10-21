@@ -27,7 +27,7 @@ Manager stocktake enhancements were explicitly authorized as frontend-only. Open
 
 **How to apply:** Keep those limitations visible. Obtain separate authorization before persisting official count sessions, submitting restock requests, or recording damage/returns and calculating financial losses.
 
-Store Staff Count design integration retains explicitly local reviewed drafts, not manager-submitted records, until an official stocktake workflow is separately authorized.
+The approved Count canvas belongs to Store Staff → Inventory & Movements, not manager or owner views. Its reviewed counts remain explicitly local drafts until an official stocktake workflow is separately authorized.
 
 **Why:** Faithfully applying a design is not by itself authorization for a new approval workflow. Preserving local draft behavior avoids falsely claiming a manager has received or approved discrepancies.
 

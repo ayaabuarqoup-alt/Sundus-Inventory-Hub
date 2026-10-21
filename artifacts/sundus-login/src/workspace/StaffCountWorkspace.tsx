@@ -22,7 +22,27 @@ function CountBody(p:Props&{shift:string;setShift:(v:string)=>void}){
   function update(value:CountDraft){latest.current=value;rememberCount(key,value,false);dirty.current=true;setDraft(value);setSaved(false);}
   useEffect(()=>{if(!dirty.current||corrupt.current)return;const timer=setTimeout(()=>persist(latest.current),250);return()=>clearTimeout(timer);},[draft]);
   useEffect(()=>()=>{if(dirty.current&&!corrupt.current&&epoch===staffCountEpoch())try{sessionStorage.setItem(key,JSON.stringify(latest.current));rememberCount(key,latest.current,true);}catch{rememberCount(key,latest.current,false);}},[key,epoch]);
-  useEffect(()=>{if(modal){trigger.current=document.activeElement as HTMLElement;dialog.current?.showModal();}else{dialog.current?.close();trigger.current?.focus();}},[modal]);
+  useEffect(()=>{
+    const element=dialog.current;if(!element)return;
+    const native=typeof element.showModal==="function"&&typeof element.close==="function";
+    if(!modal){if(native)element.close();else element.removeAttribute("open");trigger.current?.focus();return;}
+    trigger.current=document.activeElement as HTMLElement;
+    if(native){element.showModal();return;}
+    // Older embedded browsers may not implement dialog methods. Never blank the count page.
+    element.dataset.fallback="true";element.setAttribute("role","dialog");element.setAttribute("aria-modal","true");element.setAttribute("open","");
+    element.querySelector<HTMLButtonElement>("button")?.focus();
+    const keyboard=(event:KeyboardEvent)=>{
+      if(event.key==="Escape"){event.preventDefault();setModal(null);}
+      if(event.key==="Tab"){
+        const controls=[...element.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')];
+        const first=controls[0],last=controls.at(-1);
+        if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
+        else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
+      }
+    };
+    document.addEventListener("keydown",keyboard);
+    return()=>document.removeEventListener("keydown",keyboard);
+  },[modal]);
   useEffect(()=>{const warn=(e:BeforeUnloadEvent)=>{if(dirty.current||error){e.preventDefault();e.returnValue="";}};window.addEventListener("beforeunload",warn);return()=>window.removeEventListener("beforeunload",warn);},[error]);
   function edit(id:string,quantity:string,reason=current.lines[id]?.reason??""){if(locked||corrupt.current||quantity!==""&&!validCount(quantity))return;update({...draft,current:{...current,lines:{...current.lines,[id]:{quantity,reason}}}});}
   function restart(){if(!window.confirm(t("Start a new draft using current live stock? Unreviewed entries will be replaced; reviewed history stays local.","بدء مسودة جديدة بالمخزون الحالي؟ ستُستبدل الإدخالات غير المراجعة ويبقى السجل المحلي.")))return;corrupt.current=false;update({...draft,current:snapshot(live,p.now)});}

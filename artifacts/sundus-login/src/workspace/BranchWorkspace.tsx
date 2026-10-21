@@ -82,6 +82,9 @@ export function BranchWorkspace(p: OwnerProps) {
                 )}
           </small>
         </div>
+        {member?.role==="store_staff"&&<button type="button" className={section==="inventory"?"primary":""} aria-pressed={section==="inventory"} onClick={()=>setSection("inventory")}>
+          {p.t("Open stock count","فتح جرد المخزون")}
+        </button>}
         {owner && (
           <label>
             {p.t("Selected branch", "الفرع المحدد")}
@@ -108,6 +111,7 @@ export function BranchWorkspace(p: OwnerProps) {
           {items.map(([id, en, ar]) => (
             <button
               className={section === id ? "active" : ""}
+              aria-current={member?.role==="store_staff"&&section===id?"page":undefined}
               key={id}
               onClick={() => setSection(id)}
             >
