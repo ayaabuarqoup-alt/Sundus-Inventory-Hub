@@ -65,7 +65,6 @@ export function OrderCards({ records, t, ar, controls, onSelect }: Props) {
             </div>
             <div className="row">
               <button
-                className="primary"
                 onClick={() => {
                   onSelect(first.id);
                   requestAnimationFrame(() =>

@@ -1,0 +1,69 @@
+I want to improve the two existing branch employee interfaces in the Sundus Home & Living project: the Tasks page and the Stock Count page, using the current codebase and the provided reference screenshots.
+
+## First: Understand the Business Workflow
+
+Sundus is a single retail business owned by one owner, with four physical branches in different cities.
+
+Branch employees are responsible for:
+1. Selling products to walk-in customers.
+2. Maintaining accurate inventory for their assigned branch.
+3. Preparing orders reserved by the online sales team.
+4. Recording product returns, damaged items, and permitted stock adjustments.
+5. Performing stock counts at branch opening and closing.
+
+The online sales employee communicates with customers and reserves products through the existing sales workflow. The branch employee handles preparation and handover according to the established order lifecycle.
+
+## Second: Improve the Design and User Experience
+
+Improve both existing interfaces while preserving Sundus's visual identity, calm color palette, Arabic RTL layout, and existing English-language support.
+
+I want a creative, modern, practical design—not merely a color change or the addition of more cards.
+
+Requirements:
+- Organize the main page around daily tasks and priorities.
+- Clearly display orders awaiting preparation, remaining stock-count tasks, and operations requiring attention.
+- Improve the readability of product names, codes, quantities, and order statuses.
+- Make product and order search fast and easy to access.
+- Use clear, sufficiently large buttons suitable for real retail work.
+- Simplify cards and remove unnecessary details.
+- Use clear visual states for success, warnings, and errors.
+- Provide loading, empty, network-error, and save-success states.
+- Support mobile, tablet, and desktop layouts.
+- Do not use hardcoded demo data instead of real data.
+- Reuse existing components, styling, and architecture wherever possible.
+
+## Third: Improve the Tasks Page
+
+Preserve the existing order-list functionality and enhance it to include:
+- Displaying only orders assigned to the employee's current branch.
+- Showing order number, products, quantities, and preparation notes.
+- Organizing orders according to their actual statuses.
+- Highlighting orders awaiting preparation or requiring attention.
+- Opening order details before preparation begins.
+- Allowing employees to verify products and quantities during preparation.
+- Allowing employees to confirm that an order is ready only after the required verification steps are completed.
+- Recording the actual handover to the customer or delivery company when it occurs.
+- Preventing duplicate preparation or handover confirmations.
+- Updating the order status for the online sales team through the existing integration mechanism.
+
+Clearly distinguish between reservation, preparation, and handover. Do not deduct stock twice if the order system has already deducted or reserved the quantity.
+
+## Fourth: Improve the Stock Count Page
+
+Preserve the existing stock-count type selector and product categories, but improve how quantities are entered.
+
+Requirements:
+- Support opening and closing stock counts.
+- Display the currently recorded quantity for each product.
+- Allow employees to enter the actual physically counted quantity.
+- Automatically calculate the difference between the physical count and the recorded quantity.
+- Highlight products that have not been counted and products with discrepancies.
+- Provide search and filtering by product category.
+- Display stock-count progress clearly.
+- Save progress and allow employees to resume counting when feasible.
+- Request an appropriate reason for discrepancies that require explanation.
+- Preserve previous quantities and audit history.
+- Do not automatically approve sensitive adjustments if approval is required.
+- Display a summary before the stock count is finalized.
+
+Do not make plus and minus buttons the only way to perform a stock count. Clearly distinguish physical counting

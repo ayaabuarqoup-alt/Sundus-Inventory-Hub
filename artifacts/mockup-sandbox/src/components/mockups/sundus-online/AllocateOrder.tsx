@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { matches, type Reservation } from "./data";
-import { creditedState } from "./orderEditing";
+import { creditedState, canEditOrder } from "./orderEditing";
 import { ownerData } from "./ownerLogic";
-import { inventoryFor } from "./workflow";
+import { inventoryFor, type State } from "./workflow";
 import {
   mockDistances,
   recommendBranches,
@@ -12,7 +12,7 @@ import {
   type Allocation,
   type AllocationCommand,
 } from "./allocations";
-import { Field, ReviewDialog, Table, Empty, type OwnerProps } from "./OwnerUI";
+import { Field, Table, Empty, type OwnerProps } from "./OwnerUI";
 import { OrderGroups } from "./OrderGroups";
 import { approvalMissing } from "./OrderPresentation";
 export type EditCart = {
@@ -24,6 +24,8 @@ export type EditCart = {
 export function AllocateOrder(
   p: OwnerProps & {
     edit?: EditCart;
+    onSaved?: (state: State) => void;
+    onReload?: () => void;
     onOrders: () => void;
     scenario: string;
     entry?: { id: string; product: number; quantity: number };
@@ -34,7 +36,8 @@ export function AllocateOrder(
     stockState = p.edit
       ? creditedState(state, p.edit.id, actor, p.scope)
       : state,
-    inventory = inventoryFor(stockState);
+    inventory = inventoryFor(stockState),
+    actualInventory = inventoryFor(state);
   const [search, setSearch] = useState(""),
     [city, setCity] = useState(p.edit?.lines[0].draft.city ?? ""),
     [name, setName] = useState(p.edit?.lines[0].draft.name ?? ""),
@@ -51,7 +54,6 @@ export function AllocateOrder(
       })) ?? [],
     ),
     [agreement, setAgreement] = useState(false),
-    [review, setReview] = useState(false),
     [feedback, setFeedback] = useState(""),
     [success, setSuccess] = useState(""),
     [token, setToken] = useState(() => crypto.randomUUID());
@@ -131,6 +133,9 @@ export function AllocateOrder(
         (a) => a.quantity > 0 && !previousProducts.has(a.product),
       ));
   const error =
+    (p.edit && !canEditOrder(state, p.edit.id, actor, p.scope)
+      ? "permission"
+      : undefined) ??
     validateAllocation(stockState, command) ??
     (needsRenewal && approvedChanged && !agreement ? "agreement" : undefined);
   const unitPrice = (product: number, store: number) => {
@@ -147,14 +152,16 @@ export function AllocateOrder(
       .reduce((sum, a) => sum + a.quantity * unitPrice(a.product, a.store), 0);
   const total = requested.reduce((sum, r) => sum + subtotal(r.product), 0);
   const submit = (mode: "Reserved" | "Confirmed") => {
+    if (error) {
+      setFeedback(error);
+      return;
+    }
     if (offline) {
       setFeedback("offline");
-      setReview(false);
       return;
     }
     if (p.scenario !== "normal") {
       setFeedback(p.scenario === "conflict" ? "stock" : "error");
-      setReview(false);
       return;
     }
     const result = run(
@@ -168,13 +175,12 @@ export function AllocateOrder(
           }
         : { ...command, mode },
     );
-    setReview(false);
     if (result.error) {
       setFeedback(result.error);
       return;
     }
     if (p.edit) {
-      p.onOrders();
+      p.onSaved?.(result.state);
       return;
     }
     setSuccess(result.state.groups?.find((g) => g.token === token)?.id ?? "");
@@ -186,8 +192,8 @@ export function AllocateOrder(
   };
   const errors: Record<string, string> = {
     stale: t(
-      "This order changed while you were editing. Cancel editing and reopen it. Nothing from this draft was saved.",
-      "تغيّر الطلب أثناء التعديل. ألغِ التعديل وافتحه مجدداً. لم تُحفظ المسودة.",
+      "This order changed. Load the latest version below, then reapply your changes here. Nothing from this draft was saved.",
+      "تغيّر الطلب. حمّل أحدث نسخة أدناه ثم أعد تطبيق تعديلاتك هنا. لم تُحفظ تغييرات المسودة.",
     ),
     permission: t(
       "This order is no longer editable or the allocation is outside your permission. Nothing was saved.",
@@ -262,12 +268,15 @@ export function AllocateOrder(
             "حُجزت جميع الكميات المعتمدة معاً. يتابع كل فرع أسطره فقط ضمن سير العمل القائم.",
           )}
         </p>
-        <OrderGroups
-          records={state.records.filter((r) => r.groupId === success)}
-          groups={state.groups}
-          t={t}
-          ar={ar}
-        />
+        <details>
+          <summary>{t("Saved order details", "تفاصيل الطلب المحفوظ")}</summary>
+          <OrderGroups
+            records={state.records.filter((r) => r.groupId === success)}
+            groups={state.groups}
+            t={t}
+            ar={ar}
+          />
+        </details>
         <div className="row">
           <button className="primary" onClick={p.onOrders}>
             {t("Open orders & reservations", "فتح الطلبات والحجوزات")}
@@ -294,8 +303,8 @@ export function AllocateOrder(
           </h3>
           <p>
             {t(
-              "Existing holds are credited for this review only. Save replaces allocations atomically; reservation deadlines do not restart. Changed Preparing lines return to Confirmed for preparation review. Other lines keep their status.",
-              "تُحتسب الحجوزات الحالية لصالح المراجعة فقط. الحفظ يستبدل التوزيع دفعة واحدة دون إعادة مؤقت الحجز. أسطر التجهيز المتغيرة تعود إلى مؤكد لمراجعة التجهيز؛ باقي الأسطر تحتفظ بحالتها.",
+              "Save rechecks stock without restarting expiry. Changed preparation lines require a fresh preparation review.",
+              "يتحقق الحفظ من المخزون دون إعادة مؤقت الانتهاء. أسطر التجهيز المتغيرة تتطلب مراجعة التجهيز مجدداً.",
             )}
           </p>
           <details>
@@ -325,286 +334,368 @@ export function AllocateOrder(
           "تستخدم الاقتراحات المخزون المتاح ومسافات وهمية وليست مسارات حقيقية. راجعها أو عدّلها. لا يتغير شيء قبل الحفظ النهائي.",
         )}
       </p>
-      <section className="cart-stage">
-        <h3 className="cart-stage-title">
-          <span>01</span>
-          {t("Customer & city", "الزبون والمدينة")}
-        </h3>
-        <div className="reservation-filters">
-          <Field
-            label={t("Customer name", "اسم الزبون")}
-            value={name}
-            onChange={(v) => {
-              setName(v);
-              setAgreement(false);
-            }}
-          />
-          <Field
-            label={t("Fictional contact", "تواصل وهمي")}
-            value={contact}
-            onChange={(v) => {
-              setContact(v);
-              setAgreement(false);
-            }}
-          />
+      {p.edit && (
+        <p className="note">
+          {t(
+            "Current stock is the saved stock balance. Available for this edit includes this order’s reusable holds; it is not free stock. Draft changes affect stock only when saved.",
+            "المخزون الحالي هو الرصيد المحفوظ. المتاح لهذا التعديل يشمل حجوزات هذا الطلب القابلة لإعادة الاستخدام، وليس مخزوناً حراً. لا تؤثر المسودة على المخزون إلا عند الحفظ.",
+          )}
+        </p>
+      )}
+      <fieldset
+        className="workspace-fields"
+        disabled={!!p.edit && error === "permission"}
+      >
+        <section className="cart-stage">
+          <h3 className="cart-stage-title">
+            <span>01</span>
+            {t("Customer & city", "الزبون والمدينة")}
+          </h3>
+          <div className="reservation-filters">
+            <Field
+              label={t("Customer name", "اسم الزبون")}
+              value={name}
+              onChange={(v) => {
+                setName(v);
+                setAgreement(false);
+              }}
+            />
+            <Field
+              label={t("Fictional contact", "تواصل وهمي")}
+              value={contact}
+              onChange={(v) => {
+                setContact(v);
+                setAgreement(false);
+              }}
+            />
+            <Field
+              label={t(
+                "Customer city / area · enter manually",
+                "مدينة / منطقة الزبون · إدخال يدوي",
+              )}
+              value={city}
+              onChange={(v) => {
+                setCity(v);
+                setAuto(true);
+                setAgreement(false);
+              }}
+            />
+          </div>
+          {error === "customer" &&
+            (!!name || !!contact || !!city || feedback === "customer") && (
+              <p className="field-error" role="status">
+                {errors.customer}
+              </p>
+            )}
+        </section>
+        <section className="cart-stage">
+          <h3 className="cart-stage-title">
+            <span>02</span>
+            {t("Find & add products", "ابحث وأضف الأصناف")}
+          </h3>
           <Field
             label={t(
-              "Customer city / area · enter manually",
-              "مدينة / منطقة الزبون · إدخال يدوي",
+              "Find products by name, SKU or category",
+              "بحث الأصناف بالاسم أو الرمز أو الفئة",
             )}
-            value={city}
-            onChange={(v) => {
-              setCity(v);
-              setAuto(true);
-              setAgreement(false);
-            }}
+            value={search}
+            onChange={setSearch}
+            required={false}
           />
-        </div>
-      </section>
-      <section className="cart-stage">
-        <h3 className="cart-stage-title">
-          <span>02</span>
-          {t("Find & add products", "ابحث وأضف الأصناف")}
-        </h3>
-        <Field
-          label={t(
-            "Find products by name, SKU or category",
-            "بحث الأصناف بالاسم أو الرمز أو الفئة",
+          <div className="cart-search-results">
+            <Table
+              headers={[
+                t("Product / SKU", "الصنف / الرمز"),
+                t(
+                  "Current available / reserved",
+                  "المتاح حالياً / المحجوز حالياً",
+                ),
+                t("Add", "إضافة"),
+              ]}
+            >
+              {filtered.map((product) => (
+                <tr key={product.id}>
+                  <td data-label={t("Product / SKU", "الصنف / الرمز")}>
+                    {product.name[ar ? 1 : 0]}
+                    <small>
+                      {product.sku} · {product.category[ar ? 1 : 0]} ·{" "}
+                      {product.price.toLocaleString()} ILS
+                    </small>
+                  </td>
+                  <td
+                    data-label={t(
+                      "Current available / reserved",
+                      "المتاح حالياً / المحجوز حالياً",
+                    )}
+                  >
+                    {actualInventory
+                      .filter(
+                        (i) =>
+                          i.product === product.id && d.stores[i.store].active,
+                      )
+                      .reduce((n, i) => n + Math.max(0, i.available), 0)}{" "}
+                    /{" "}
+                    {actualInventory
+                      .filter((i) => i.product === product.id)
+                      .reduce((n, i) => n + i.reserved, 0)}
+                  </td>
+                  <td>
+                    <button
+                      disabled={requested.some((r) => r.product === product.id)}
+                      onClick={() => {
+                        setRequested((old) => [
+                          ...old,
+                          { product: product.id, requested: 1 },
+                        ]);
+                        setAgreement(false);
+                        setAuto(true);
+                      }}
+                    >
+                      {t("Add product", "إضافة صنف")}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </div>
+          {!filtered.length && <Empty t={t} />}
+        </section>
+        <section className="cart-stage">
+          <h3 className="cart-stage-title">
+            <span>03</span>
+            {t("Your cart · requested quantities", "سلتك · الكميات المطلوبة")}
+          </h3>
+          {!requested.length && (
+            <p className="cart-empty">
+              {t(
+                "Your cart is empty. Add a product above to start.",
+                "سلتك فارغة. أضف صنفاً من الأعلى للبدء.",
+              )}
+            </p>
           )}
-          value={search}
-          onChange={setSearch}
-          required={false}
-        />
-        <div className="cart-search-results">
-          <Table
-            headers={[
-              t("Product / SKU", "الصنف / الرمز"),
-              t("Company available / reserved", "المتاح / المحجوز بالشركة"),
-              t("Add", "إضافة"),
-            ]}
-          >
-            {filtered.map((product) => (
-              <tr key={product.id}>
-                <td data-label={t("Product / SKU", "الصنف / الرمز")}>
-                  {product.name[ar ? 1 : 0]}
-                  <small>
-                    {product.sku} · {product.category[ar ? 1 : 0]} ·{" "}
-                    {product.price.toLocaleString()} ILS
-                  </small>
-                </td>
-                <td data-label={t("Available / reserved", "المتاح / المحجوز")}>
-                  {inventory
-                    .filter(
-                      (i) =>
-                        i.product === product.id && d.stores[i.store].active,
-                    )
-                    .reduce((n, i) => n + Math.max(0, i.available), 0)}{" "}
-                  /{" "}
-                  {inventory
-                    .filter((i) => i.product === product.id)
-                    .reduce((n, i) => n + i.reserved, 0)}
-                </td>
-                <td>
+          {requested.map((line) => {
+            const available = inventory
+                .filter(
+                  (i) => i.product === line.product && d.stores[i.store].active,
+                )
+                .reduce((n, i) => n + Math.max(0, i.available), 0),
+              assigned = quantity(line.product);
+            return (
+              <article className="allocation-line" key={line.product}>
+                <div className="row between">
+                  <div>
+                    <h3>{d.products[line.product].name[ar ? 1 : 0]}</h3>
+                    <small>{d.products[line.product].sku}</small>
+                  </div>
                   <button
-                    disabled={requested.some((r) => r.product === product.id)}
                     onClick={() => {
-                      setRequested((old) => [
-                        ...old,
-                        { product: product.id, requested: 1 },
-                      ]);
+                      setRequested((old) =>
+                        old.filter((r) => r.product !== line.product),
+                      );
+                      setAllocations((old) =>
+                        old.filter((a) => a.product !== line.product),
+                      );
                       setAgreement(false);
                       setAuto(true);
                     }}
                   >
-                    {t("Add product", "إضافة صنف")}
+                    {t("Remove product", "إزالة الصنف")}
                   </button>
-                </td>
-              </tr>
-            ))}
-          </Table>
-        </div>
-        {!filtered.length && <Empty t={t} />}
-      </section>
-      <section className="cart-stage">
-        <h3 className="cart-stage-title">
-          <span>03</span>
-          {t("Your cart · requested quantities", "سلتك · الكميات المطلوبة")}
-        </h3>
-        {!requested.length && (
-          <p className="cart-empty">
-            {t(
-              "Your cart is empty. Add a product above to start.",
-              "سلتك فارغة. أضف صنفاً من الأعلى للبدء.",
-            )}
-          </p>
-        )}
-        {requested.map((line) => {
-          const available = inventory
-              .filter(
-                (i) => i.product === line.product && d.stores[i.store].active,
-              )
-              .reduce((n, i) => n + Math.max(0, i.available), 0),
-            assigned = quantity(line.product);
-          return (
-            <article className="allocation-line" key={line.product}>
-              <div className="row between">
-                <div>
-                  <h3>{d.products[line.product].name[ar ? 1 : 0]}</h3>
-                  <small>{d.products[line.product].sku}</small>
                 </div>
-                <button
-                  onClick={() => {
-                    setRequested((old) =>
-                      old.filter((r) => r.product !== line.product),
-                    );
-                    setAllocations((old) =>
-                      old.filter((a) => a.product !== line.product),
-                    );
-                    setAgreement(false);
-                    setAuto(true);
-                  }}
-                >
-                  {t("Remove product", "إزالة الصنف")}
-                </button>
-              </div>
-              <div className="cart-quantity">
-                <button
-                  aria-label={t(
-                    "Decrease requested quantity",
-                    "تقليل الكمية المطلوبة",
-                  )}
-                  disabled={line.requested <= 1}
-                  onClick={() =>
-                    changeRequested(
-                      line.product,
-                      Math.max(1, line.requested - 1),
-                    )
-                  }
-                >
-                  −
-                </button>
-                <Field
-                  label={t("Requested quantity", "الكمية المطلوبة")}
-                  type="number"
-                  min={1}
-                  value={line.requested}
-                  onChange={(v) => changeRequested(line.product, Number(v))}
-                />
-                <button
-                  aria-label={t(
-                    "Increase requested quantity",
-                    "زيادة الكمية المطلوبة",
-                  )}
-                  onClick={() =>
-                    changeRequested(line.product, line.requested + 1)
-                  }
-                >
-                  +
-                </button>
-              </div>
-              <div className="cart-item-metrics">
-                <span>
-                  {t("Available", "المتاح")}
-                  <strong>{available}</strong>
-                </span>
-                <span>
-                  {t("Allocated", "الموزع")}
-                  <strong>{assigned}</strong>
-                </span>
-                <span>
-                  {t("Not allocated", "غير موزع")}
-                  <strong>{Math.max(0, line.requested - assigned)}</strong>
-                </span>
-                <span>
-                  {t("Subtotal", "المجموع")}
-                  <strong>{subtotal(line.product).toLocaleString()} ILS</strong>
-                </span>
-              </div>
-              {available < line.requested && (
-                <p className="note warning">
-                  {t("Company stock shortage", "عجز مخزون الشركة")}:{" "}
-                  {line.requested - available}.{" "}
-                  {t(
-                    "Modify the request or agree a partial order with the customer.",
-                    "عدّل الطلب أو اتفق مع الزبون على طلب جزئي.",
-                  )}
-                </p>
-              )}
-            </article>
-          );
-        })}
-      </section>
-      <section className="cart-stage">
-        <h3 className="cart-stage-title">
-          <span>04</span>
-          {t("Recommended branches & allocations", "الفروع المقترحة والتوزيع")}
-        </h3>
-        <div className="cart-recommendation">
-          <strong>
-            {t(
-              "Fictional distances · no live routing",
-              "مسافات وهمية · لا مسارات حية",
-            )}
-          </strong>
-          <p>
-            {!city
-              ? t(
-                  "Enter a city in step 1 to see a proposal.",
-                  "أدخل المدينة في الخطوة ١ لعرض الاقتراح.",
-                )
-              : !distances
-                ? t(
-                    "No mock distances for this area. Allocate manually; no location is inferred.",
-                    "لا توجد مسافات تجريبية لهذه المنطقة. وزّع يدوياً؛ لا يُستنتج الموقع.",
-                  )
-                : nearest
-                  ? `${t("Nearest branch that can fulfill the full cart", "أقرب فرع يلبي السلة كاملة")}: ${d.stores[nearest.store].name[ar ? 1 : 0]} · ${nearest.km} ${t("demo km", "كم تجريبي")}`
-                  : t(
-                      "No single branch can fulfill the cart. Review the nearby-first split below.",
-                      "لا يلبي فرع واحد السلة. راجع التوزيع حسب الأقرب أدناه.",
+                <div className="cart-quantity">
+                  <button
+                    aria-label={t(
+                      "Decrease requested quantity",
+                      "تقليل الكمية المطلوبة",
                     )}
-          </p>
-          <div className="row">
-            <span>
-              {auto && proposal.known
-                ? t("Automatic proposal", "اقتراح تلقائي")
-                : t("Manual allocations retained", "التوزيع اليدوي محفوظ")}
-            </span>
-            <button
-              disabled={!proposal.known}
-              onClick={() => {
-                setAuto(true);
-                setAllocations(proposal.allocations);
-                setAgreement(false);
-                setFeedback("");
-              }}
-            >
-              {t("Recalculate proposal", "إعادة حساب الاقتراح")}
-            </button>
-          </div>
-          <details>
+                    disabled={line.requested <= 1}
+                    onClick={() =>
+                      changeRequested(
+                        line.product,
+                        Math.max(1, line.requested - 1),
+                      )
+                    }
+                  >
+                    −
+                  </button>
+                  <Field
+                    label={t("Requested quantity", "الكمية المطلوبة")}
+                    type="number"
+                    min={1}
+                    value={line.requested}
+                    onChange={(v) => changeRequested(line.product, Number(v))}
+                  />
+                  <button
+                    aria-label={t(
+                      "Increase requested quantity",
+                      "زيادة الكمية المطلوبة",
+                    )}
+                    onClick={() =>
+                      changeRequested(line.product, line.requested + 1)
+                    }
+                  >
+                    +
+                  </button>
+                </div>
+                {(!Number.isSafeInteger(line.requested) ||
+                  line.requested < 1) && (
+                  <p className="field-error">
+                    {t(
+                      "Enter a positive whole quantity.",
+                      "أدخل كمية صحيحة موجبة.",
+                    )}
+                  </p>
+                )}
+                <div className="cart-item-metrics">
+                  <span>
+                    {p.edit
+                      ? t("Available for this edit", "المتاح لهذا التعديل")
+                      : t("Available", "المتاح")}
+                    <strong>{available}</strong>
+                  </span>
+                  {p.edit && (
+                    <span>
+                      {t("Currently available", "المتاح حالياً")}
+                      <strong>
+                        {actualInventory
+                          .filter(
+                            (i) =>
+                              i.product === line.product &&
+                              d.stores[i.store].active,
+                          )
+                          .reduce((n, i) => n + Math.max(0, i.available), 0)}
+                      </strong>
+                    </span>
+                  )}
+                  <span>
+                    {t("Allocated", "الموزع")}
+                    <strong>{assigned}</strong>
+                  </span>
+                  <span>
+                    {t("Not allocated", "غير موزع")}
+                    <strong>{Math.max(0, line.requested - assigned)}</strong>
+                  </span>
+                  <span>
+                    {t("Subtotal", "المجموع")}
+                    <strong>
+                      {subtotal(line.product).toLocaleString()} ILS
+                    </strong>
+                  </span>
+                </div>
+                {available < line.requested && (
+                  <p className="note warning">
+                    {t("Company stock shortage", "عجز مخزون الشركة")}:{" "}
+                    {line.requested - available}.{" "}
+                    {t(
+                      "Modify the request or agree a partial order with the customer.",
+                      "عدّل الطلب أو اتفق مع الزبون على طلب جزئي.",
+                    )}
+                  </p>
+                )}
+              </article>
+            );
+          })}
+        </section>
+        <section className="cart-stage">
+          <h3 className="cart-stage-title">
+            <span>04</span>
+            {t(
+              "Recommended branches & allocations",
+              "الفروع المقترحة والتوزيع",
+            )}
+          </h3>
+          <details className="cart-recommendation">
             <summary>
               {t(
-                "Mock distances & how this works",
-                "المسافات التجريبية وطريقة العمل",
+                "Why this branch? · mock distances",
+                "لماذا هذا الفرع؟ · مسافات تجريبية",
               )}
             </summary>
-            <p>
+            <strong>
               {t(
-                "Ramallah, Nablus, Hebron and Bethlehem only. Manual allocation changes stop proposals; changing the requested cart recalculates them.",
-                "رام الله ونابلس والخليل وبيت لحم فقط. التوزيع اليدوي يوقف الاقتراح؛ تغيير السلة يعيد حسابه.",
+                "Fictional distances · no live routing",
+                "مسافات وهمية · لا مسارات حية",
+              )}
+            </strong>
+            <p>
+              {!city
+                ? t(
+                    "Enter a city in step 1 to see a proposal.",
+                    "أدخل المدينة في الخطوة ١ لعرض الاقتراح.",
+                  )
+                : !distances
+                  ? t(
+                      "No mock distances for this area. Allocate manually; no location is inferred.",
+                      "لا توجد مسافات تجريبية لهذه المنطقة. وزّع يدوياً؛ لا يُستنتج الموقع.",
+                    )
+                  : nearest
+                    ? `${t("Nearest branch that can fulfill the full cart", "أقرب فرع يلبي السلة كاملة")}: ${d.stores[nearest.store].name[ar ? 1 : 0]} · ${nearest.km} ${t("demo km", "كم تجريبي")}`
+                    : t(
+                        "No single branch can fulfill the cart. Review the nearby-first split below.",
+                        "لا يلبي فرع واحد السلة. راجع التوزيع حسب الأقرب أدناه.",
+                      )}
+            </p>
+            <div className="row">
+              <span>
+                {auto && proposal.known
+                  ? t("Automatic proposal", "اقتراح تلقائي")
+                  : t("Manual allocations retained", "التوزيع اليدوي محفوظ")}
+              </span>
+              <button
+                disabled={!proposal.known}
+                onClick={() => {
+                  setAuto(true);
+                  setAllocations(proposal.allocations);
+                  setAgreement(false);
+                  setFeedback("");
+                }}
+              >
+                {t("Recalculate proposal", "إعادة حساب الاقتراح")}
+              </button>
+            </div>
+            <details>
+              <summary>
+                {t(
+                  "Mock distances & how this works",
+                  "المسافات التجريبية وطريقة العمل",
+                )}
+              </summary>
+              <p>
+                {t(
+                  "Ramallah, Nablus, Hebron and Bethlehem only. Manual allocation changes stop proposals; changing the requested cart recalculates them.",
+                  "رام الله ونابلس والخليل وبيت لحم فقط. التوزيع اليدوي يوقف الاقتراح؛ تغيير السلة يعيد حسابه.",
+                )}
+              </p>
+              {recommendations.map((r) => (
+                <span className="chip" key={r.store}>
+                  {d.stores[r.store].name[ar ? 1 : 0]} · {r.km}{" "}
+                  {t("demo km", "كم تجريبي")}
+                </span>
+              ))}
+            </details>
+            {proposal.known && proposal.shortages.length > 0 && (
+              <p className="note warning">
+                {t("Combined shortage", "العجز الإجمالي")}:{" "}
+                {proposal.shortages
+                  .map(
+                    (r) =>
+                      `${d.products[r.product]?.name[ar ? 1 : 0]}: ${r.requested}`,
+                  )
+                  .join(" · ")}
+              </p>
+            )}
+          </details>
+          {city && !distances && (
+            <p className="muted">
+              {t(
+                "No demo distances for this area. Choose allocations manually.",
+                "لا توجد مسافات تجريبية لهذه المنطقة. اختر التوزيع يدوياً.",
               )}
             </p>
-            {recommendations.map((r) => (
-              <span className="chip" key={r.store}>
-                {d.stores[r.store].name[ar ? 1 : 0]} · {r.km}{" "}
-                {t("demo km", "كم تجريبي")}
-              </span>
-            ))}
-          </details>
+          )}
           {proposal.known && proposal.shortages.length > 0 && (
-            <p className="note warning">
-              {t("Combined shortage", "العجز الإجمالي")}:{" "}
+            <p className="field-error">
+              {t("Combined stock shortage", "العجز الإجمالي في المخزون")}:{" "}
               {proposal.shortages
                 .map(
                   (r) =>
@@ -613,53 +704,108 @@ export function AllocateOrder(
                 .join(" · ")}
             </p>
           )}
-        </div>
-        {requested.map((line) => (
-          <div className="cart-allocation-product" key={line.product}>
-            <h4>{d.products[line.product].name[ar ? 1 : 0]}</h4>
-            <div className="allocation-branches">
-              {d.stores
-                .filter(
-                  (s) =>
-                    s.active && (p.scope === undefined || p.scope === s.id),
-                )
-                .map((s) => {
-                  const stock = inventory.find(
-                    (i) => i.product === line.product && i.store === s.id,
-                  );
-                  return (
-                    <label key={s.id}>
-                      {s.name[ar ? 1 : 0]}
-                      <small>
-                        {t("Available / reserved", "المتاح / المحجوز")}:{" "}
-                        {stock?.available ?? 0} / {stock?.reserved ?? 0}
-                      </small>
-                      <input
-                        type="number"
-                        min={0}
-                        step={1}
-                        aria-label={`${t("Assign quantity", "توزيع كمية")} ${d.products[line.product].name[ar ? 1 : 0]} ${s.name[ar ? 1 : 0]}`}
-                        value={
-                          allocations.find(
+          <p className="selected-branch-label">
+            <strong>{t("Selected branches", "الفروع المحددة")}: </strong>
+            {[
+              ...new Set(
+                allocations.filter((a) => a.quantity > 0).map((a) => a.store),
+              ),
+            ]
+              .map((id) => d.stores[id].name[ar ? 1 : 0])
+              .join(" · ") || t("Not allocated yet", "لم يُوزع بعد")}
+          </p>
+          <details
+            className="allocation-disclosure"
+            open={
+              new Set(
+                allocations.filter((a) => a.quantity > 0).map((a) => a.store),
+              ).size > 1 ||
+              partial ||
+              !distances ||
+              error === "stock" ||
+              error === "allocation" ||
+              undefined
+            }
+          >
+            <summary>
+              {t("Adjust allocations / availability", "تعديل التوزيع / المتاح")}
+            </summary>
+            {requested.map((line) => (
+              <div className="cart-allocation-product" key={line.product}>
+                <h4>{d.products[line.product].name[ar ? 1 : 0]}</h4>
+                <div className="allocation-branches">
+                  {d.stores
+                    .filter(
+                      (s) =>
+                        s.active && (p.scope === undefined || p.scope === s.id),
+                    )
+                    .map((s) => {
+                      const stock = inventory.find(
+                        (i) => i.product === line.product && i.store === s.id,
+                      );
+                      const actual = actualInventory.find(
+                        (i) => i.product === line.product && i.store === s.id,
+                      );
+                      return (
+                        <label key={s.id}>
+                          {s.name[ar ? 1 : 0]}
+                          <small>
+                            {t(
+                              "Current available / reserved",
+                              "المتاح حالياً / المحجوز حالياً",
+                            )}
+                            : {actual?.available ?? 0} / {actual?.reserved ?? 0}
+                          </small>
+                          {p.edit && (
+                            <small>
+                              {t(
+                                "Available for this edit · includes reusable holds",
+                                "المتاح لهذا التعديل · يشمل الحجوزات القابلة لإعادة الاستخدام",
+                              )}
+                              : {stock?.available ?? 0}
+                            </small>
+                          )}
+                          <input
+                            type="number"
+                            min={0}
+                            step={1}
+                            aria-label={`${t("Assign quantity", "توزيع كمية")} ${d.products[line.product].name[ar ? 1 : 0]} ${s.name[ar ? 1 : 0]}`}
+                            value={
+                              allocations.find(
+                                (a) =>
+                                  a.product === line.product &&
+                                  a.store === s.id,
+                              )?.quantity ?? 0
+                            }
+                            onChange={(e) =>
+                              setAmount(line.product, s.id, e.target.value)
+                            }
+                          />
+                          {(allocations.find(
                             (a) =>
                               a.product === line.product && a.store === s.id,
-                          )?.quantity ?? 0
-                        }
-                        onChange={(e) =>
-                          setAmount(line.product, s.id, e.target.value)
-                        }
-                      />
-                    </label>
-                  );
-                })}
-            </div>
-          </div>
-        ))}
-      </section>
+                          )?.quantity ?? 0) >
+                            Math.max(0, stock?.available ?? 0) && (
+                            <small role="status" className="field-error">
+                              {t(
+                                "Exceeds available stock",
+                                "يتجاوز المخزون المتاح",
+                              )}
+                            </small>
+                          )}
+                        </label>
+                      );
+                    })}
+                </div>
+              </div>
+            ))}
+          </details>
+        </section>
+      </fieldset>
       <section className="cart-stage cart-final">
         <h3 className="cart-stage-title">
           <span>05</span>
-          {t("Summary & review", "الملخص والمراجعة")}
+          {t("Order actions", "إجراءات الطلب")}
         </h3>
         <p>
           {requested.length} {t("products", "أصناف")} ·{" "}
@@ -708,6 +854,31 @@ export function AllocateOrder(
               )}
           </p>
         )}
+        {p.edit &&
+          p.onReload &&
+          (["stale", "stock", "permission"].includes(feedback) ||
+            ["stock", "permission"].includes(error ?? "")) && (
+            <button
+              onClick={() => {
+                if (
+                  window.confirm(
+                    t(
+                      "Discard this unsaved draft and load the latest order in this workspace?",
+                      "تجاهل هذه المسودة غير المحفوظة وتحميل أحدث طلب في نفس المساحة؟",
+                    ),
+                  )
+                )
+                  p.onReload?.();
+              }}
+            >
+              {t("Load latest order here", "تحميل أحدث طلب هنا")}
+            </button>
+          )}
+        {error && error !== feedback && (
+          <p className="field-error" role="status">
+            {errors[error]}
+          </p>
+        )}
         <div className="row form-actions">
           <strong>
             {t(
@@ -716,22 +887,31 @@ export function AllocateOrder(
             )}
             : {total.toLocaleString()} ILS
           </strong>
-          <button
-            className="primary"
-            disabled={offline || requested.length === 0}
-            onClick={() => {
-              if (error) {
-                setFeedback(error);
-                return;
-              }
-              setFeedback("");
-              setReview(true);
-            }}
-          >
-            {p.edit
-              ? t("Review & save changes", "مراجعة وحفظ التغييرات")
-              : t("Review entire order", "مراجعة الطلب كاملاً")}
-          </button>
+          {p.edit ? (
+            <button
+              className="primary"
+              disabled={offline || !!error}
+              onClick={() => submit("Reserved")}
+            >
+              {t("Save changes", "حفظ التغييرات")}
+            </button>
+          ) : (
+            <>
+              <button
+                disabled={offline || !!error}
+                onClick={() => submit("Reserved")}
+              >
+                {t("Reserve for customer", "حجز للزبون")}
+              </button>
+              <button
+                className="primary"
+                disabled={offline || !!error}
+                onClick={() => submit("Confirmed")}
+              >
+                {t("Confirm order for preparation", "تأكيد الطلب للتحضير")}
+              </button>
+            </>
+          )}
           <small>
             {t("Reservation duration", "مدة الحجز")}: {d.duration}{" "}
             {t("hours; extensions remain +6h.", "ساعة؛ التمديد يبقى +٦ ساعات.")}
@@ -740,136 +920,108 @@ export function AllocateOrder(
         {!p.edit && (
           <p className="muted">
             {t(
-              "After review, choose Reserve for customer or Confirm order for preparation. No stock changes before final submission.",
-              "بعد المراجعة اختر حجز للزبون أو تأكيد الطلب للتحضير. لا يتغير المخزون قبل الإرسال النهائي.",
+              "Reserve when the customer is undecided. Confirm only after agreement; confirmed orders do not auto-expire.",
+              "احجز إذا لم يقرر الزبون بعد. أكّد بعد موافقته فقط؛ الطلبات المؤكدة لا تنتهي تلقائياً.",
             )}
           </p>
         )}
       </section>
-      {review && (
-        <ReviewDialog
-          title={t("Review complete order", "مراجعة الطلب كاملاً")}
-          t={t}
-          offline={offline}
-          finalActions={
-            p.edit ? (
-              <button
-                type="button"
-                className="primary"
-                disabled={offline || !!error}
-                onClick={() => submit("Reserved")}
-              >
-                {t(
-                  "Save reviewed order changes",
-                  "حفظ تعديلات الطلب بعد المراجعة",
-                )}
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  disabled={offline || !!error}
-                  onClick={() => submit("Reserved")}
-                >
-                  {t("Reserve for customer", "حجز للزبون")}
-                </button>
-                <button
-                  type="button"
-                  className="primary"
-                  disabled={offline || !!error}
-                  onClick={() => submit("Confirmed")}
-                >
-                  {t("Confirm order for preparation", "تأكيد الطلب للتحضير")}
-                </button>
-              </>
-            )
-          }
-          onClose={() => setReview(false)}
-          onSave={() => undefined}
-          review={
-            <>
-              {error && (
-                <p role="alert" className="note warning">
-                  {errors[error]}
-                </p>
+      <details className="order-details-inline">
+        <summary>
+          {t("Order details & totals", "تفاصيل الطلب والمجاميع")}
+        </summary>
+        {p.edit && (
+          <>
+            <h3>
+              {t(
+                "Saved order · status & history",
+                "الطلب المحفوظ · الحالة والسجل",
               )}
-              <p>
-                {name} · {contact} · {city}
-              </p>
-              <p>
-                {partial
-                  ? t(
-                      "Customer agreed to partial quantities.",
-                      "وافق الزبون على الكميات الجزئية.",
-                    )
-                  : t("Full requested quantities.", "كامل الكميات المطلوبة.")}
-              </p>
-              <Table
-                headers={[
-                  t("Product", "الصنف"),
-                  t("Requested", "المطلوب"),
-                  t("Approved", "المعتمد"),
-                ]}
-              >
-                {requested.map((r) => (
-                  <tr key={r.product}>
-                    <td data-label={t("Product", "الصنف")}>
-                      {d.products[r.product].name[ar ? 1 : 0]}
-                    </td>
-                    <td data-label={t("Requested", "المطلوب")}>
-                      {r.requested}
-                    </td>
-                    <td data-label={t("Approved", "المعتمد")}>
-                      {quantity(r.product)}
-                    </td>
-                  </tr>
-                ))}
-              </Table>
-              <p>
-                <strong>
-                  {t("Approved order total", "إجمالي الطلب المعتمد")}:{" "}
-                  {total.toLocaleString()} ILS
-                </strong>
-              </p>
-              <p className="note">
-                {p.edit
-                  ? t(
-                      "Saving retains existing reservation deadlines and prices on retained lines. New allocations use current catalog prices. Changed preparation lines need review before continuing.",
-                      "يحافظ الحفظ على مواعيد الحجز وأسعار الأسطر المحتفظ بها. يستخدم التوزيع الجديد أسعار الكتالوج الحالية. أسطر التجهيز المتغيرة تتطلب مراجعة قبل المتابعة.",
-                    )
-                  : t(
-                      `Reserve for an undecided customer: expires after ${d.duration} hours. Confirm only when the customer has agreed: ready for preparation, with no automatic expiry.`,
-                      `احجز للزبون غير المتأكد: ينتهي بعد ${d.duration} ساعة. أكّد فقط بعد موافقة الزبون: جاهز للتحضير دون انتهاء تلقائي.`,
-                    )}
-              </p>
-              {command.allocations.map((a) => (
-                <p key={`${a.product}-${a.store}`}>
-                  {d.stores[a.store].name[ar ? 1 : 0]} ·{" "}
-                  {d.products[a.product].name[ar ? 1 : 0]} × {a.quantity}
-                  {" · "}
-                  {(
-                    a.quantity * unitPrice(a.product, a.store)
-                  ).toLocaleString()}{" "}
-                  ILS
-                </p>
-              ))}
-              <p className="note">
-                {t(
-                  "All lines are validated together against current stock. A conflict rejects the whole order, not just one branch.",
-                  "تُفحص جميع الأسطر معاً مقابل المخزون الحالي. التعارض يرفض الطلب كاملاً، وليس فرعاً واحداً.",
-                )}
-              </p>
-            </>
-          }
-        >
+            </h3>
+            <OrderGroups
+              records={state.records.filter(
+                (r) => (r.groupId ?? r.id) === p.edit!.id,
+              )}
+              groups={state.groups}
+              scope={p.scope}
+              t={t}
+              ar={ar}
+            />
+            <h3>{t("Current draft", "المسودة الحالية")}</h3>
+          </>
+        )}
+        <>
+          {error && (
+            <p role="alert" className="note warning">
+              {errors[error]}
+            </p>
+          )}
           <p>
+            {name} · {contact} · {city}
+          </p>
+          <p>
+            {partial
+              ? t(
+                  "Customer agreed to partial quantities.",
+                  "وافق الزبون على الكميات الجزئية.",
+                )
+              : t("Full requested quantities.", "كامل الكميات المطلوبة.")}
+          </p>
+          <Table
+            headers={[
+              t("Product", "الصنف"),
+              t("Requested", "المطلوب"),
+              t("Approved", "المعتمد"),
+            ]}
+          >
+            {requested.map((r) => (
+              <tr key={r.product}>
+                <td data-label={t("Product", "الصنف")}>
+                  {d.products[r.product].name[ar ? 1 : 0]}
+                </td>
+                <td data-label={t("Requested", "المطلوب")}>{r.requested}</td>
+                <td data-label={t("Approved", "المعتمد")}>
+                  {quantity(r.product)}
+                </td>
+              </tr>
+            ))}
+          </Table>
+          <p>
+            <strong>
+              {t("Approved order total", "إجمالي الطلب المعتمد")}:{" "}
+              {total.toLocaleString()} ILS
+            </strong>
+          </p>
+          <p className="note">
+            {p.edit
+              ? t(
+                  "Saving retains existing reservation deadlines and prices on retained lines. New allocations use current catalog prices. Changed preparation lines need review before continuing.",
+                  "يحافظ الحفظ على مواعيد الحجز وأسعار الأسطر المحتفظ بها. يستخدم التوزيع الجديد أسعار الكتالوج الحالية. أسطر التجهيز المتغيرة تتطلب مراجعة قبل المتابعة.",
+                )
+              : t(
+                  `Reserve for an undecided customer: expires after ${d.duration} hours. Confirm only when the customer has agreed: ready for preparation, with no automatic expiry.`,
+                  `احجز للزبون غير المتأكد: ينتهي بعد ${d.duration} ساعة. أكّد فقط بعد موافقة الزبون: جاهز للتحضير دون انتهاء تلقائي.`,
+                )}
+          </p>
+          {command.allocations.map((a) => (
+            <p key={`${a.product}-${a.store}`}>
+              {d.stores[a.store].name[ar ? 1 : 0]} ·{" "}
+              {d.products[a.product].name[ar ? 1 : 0]} × {a.quantity}
+              {" · "}
+              {(
+                a.quantity * unitPrice(a.product, a.store)
+              ).toLocaleString()}{" "}
+              ILS
+            </p>
+          ))}
+          <p className="note">
             {t(
-              "Continue to the final review of customer-approved quantities and branch allocations.",
-              "تابع إلى المراجعة النهائية للكميات المعتمدة من الزبون وتوزيع الفروع.",
+              "All lines are validated together against current stock. A conflict rejects the whole order, not just one branch.",
+              "تُفحص جميع الأسطر معاً مقابل المخزون الحالي. التعارض يرفض الطلب كاملاً، وليس فرعاً واحداً.",
             )}
           </p>
-        </ReviewDialog>
-      )}
+        </>
+      </details>
     </section>
   );
 }

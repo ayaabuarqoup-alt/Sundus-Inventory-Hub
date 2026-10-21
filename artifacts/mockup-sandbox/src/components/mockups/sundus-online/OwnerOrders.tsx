@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { actionReasonMissing } from "./actionGates";
 import { ownerData, heldStatus } from "./ownerLogic";
 import { eligible, inventoryFor, type Action } from "./workflow";
 import { statusNames } from "./Team";
@@ -16,7 +17,7 @@ import {
   OrderDetailSections,
   approvalMissing,
 } from "./OrderPresentation";
-import { OrderEditControl } from "./OrderEditControl";
+import { OrderRowActions } from "./OrderEditControl";
 import { uniqueOrderCount, orderKey } from "./branches";
 export function OwnerOrders(p: OwnerProps) {
   const { state, ar, t, actor, now, run, offline } = p,
@@ -46,14 +47,19 @@ export function OwnerOrders(p: OwnerProps) {
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
-  const detail = state.records.find((r) => r.id === selected);
+  const [editingId, setEditingId] = useState("");
+  const detail =
+    state.records.find((r) => r.id === selected) ??
+    (editingId
+      ? state.records.find((r) => orderKey(r) === editingId)
+      : undefined);
   const blocked =
     !!detail &&
     (p.blockedConfirmation?.includes(detail.id) ||
       approvalMissing(detail, state.groups));
   const matchingParents = new Set(rows.map(orderKey));
-  const parentRows = state.records.filter((r) =>
-    matchingParents.has(orderKey(r)),
+  const parentRows = state.records.filter(
+    (r) => matchingParents.has(orderKey(r)) || orderKey(r) === editingId,
   );
   const actions: Record<
     Exclude<Action, "created" | "expired">,
@@ -173,9 +179,18 @@ export function OwnerOrders(p: OwnerProps) {
         {rows.length} {t("reservation lines", "أسطر حجز")}
       </p>
       <OrderCards
-        controls={(id) => <OrderEditControl {...p} id={id} />}
+        controls={(id) => (
+          <OrderRowActions
+            {...p}
+            id={id}
+            onWorkspaceChange={(id) => setEditingId(id ?? "")}
+          />
+        )}
         records={parentRows}
-        onSelect={setSelected}
+        onSelect={(id) => {
+          setSelected(id);
+          setReason("");
+        }}
         t={t}
         ar={ar}
       />
@@ -189,8 +204,17 @@ export function OwnerOrders(p: OwnerProps) {
             groups={state.groups}
             scope={p.scope}
             selected={detail.id}
-            controls={(id) => <OrderEditControl {...p} id={id} />}
-            onSelect={setSelected}
+            controls={(id) => (
+              <OrderRowActions
+                {...p}
+                id={id}
+                onWorkspaceChange={(id) => setEditingId(id ?? "")}
+              />
+            )}
+            onSelect={(id) => {
+              setSelected(id);
+              setReason("");
+            }}
             t={t}
             ar={ar}
           />
@@ -275,12 +299,30 @@ export function OwnerOrders(p: OwnerProps) {
               : {-stock.available}
             </p>
           )}
+          <Field
+            label={t(
+              "Reason · required for extension or cancellation",
+              "السبب · مطلوب للتمديد أو الإلغاء",
+            )}
+            value={reason}
+            required={false}
+            onChange={setReason}
+          />
+          {!reason.trim() && (
+            <p className="muted" role="status">
+              {t(
+                "Enter a reason to enable cancellation and extension.",
+                "أدخل سبباً لتفعيل الإلغاء والتمديد.",
+              )}
+            </p>
+          )}
           <div className="row">
             {Object.entries(actions).map(([key, n]) => (
               <button
                 key={key}
                 disabled={
                   offline ||
+                  actionReasonMissing(key, reason) ||
                   (key === "confirmed" && !!blocked) ||
                   !eligible(detail, key as Action, now) ||
                   (state.members?.find((m) => m.id === actor)?.role ===
@@ -288,8 +330,8 @@ export function OwnerOrders(p: OwnerProps) {
                     !["preparing", "sent", "cancelled"].includes(key))
                 }
                 onClick={() => {
+                  if (actionReasonMissing(key, reason)) return;
                   setAction(key as typeof action);
-                  setReason("");
                 }}
               >
                 {t(...n)}
@@ -318,9 +360,23 @@ export function OwnerOrders(p: OwnerProps) {
           title={t(...actions[action])}
           t={t}
           offline={offline}
-          onClose={() => setAction(null)}
+          validationError={
+            actionReasonMissing(action, reason) ? "reason" : undefined
+          }
+          onClose={() => {
+            setAction(null);
+            setReason("");
+          }}
           onSave={() =>
-            run({ kind: "act", actor, id: detail.id, action, reason }).error
+            actionReasonMissing(action, reason)
+              ? "reason"
+              : run({
+                  kind: "act",
+                  actor,
+                  id: detail.id,
+                  action,
+                  reason: reason.trim(),
+                }).error
           }
           review={
             <>

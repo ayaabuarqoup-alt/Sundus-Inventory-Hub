@@ -118,6 +118,7 @@ export function ReviewDialog({
   review,
   offline,
   finalActions,
+  validationError,
 }: {
   title: string;
   t: T;
@@ -127,6 +128,7 @@ export function ReviewDialog({
   review: ReactNode;
   offline: boolean;
   finalActions?: ReactNode;
+  validationError?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(!!finalActions);
@@ -152,6 +154,10 @@ export function ReviewDialog({
         className="owner-form"
         onSubmit={(e) => {
           e.preventDefault();
+          if (validationError) {
+            setError(validationError);
+            return;
+          }
           if (!step) {
             setStep(true);
             return;
@@ -180,9 +186,9 @@ export function ReviewDialog({
         ) : (
           children
         )}
-        {error && (
+        {(validationError || error) && (
           <p className="note warning" role="alert">
-            {errorText(error, t)}
+            {errorText(validationError || error, t)}
           </p>
         )}
         <div className="row">
@@ -204,7 +210,7 @@ export function ReviewDialog({
           {step && finalActions ? (
             finalActions
           ) : (
-            <button className="primary" disabled={offline}>
+            <button className="primary" disabled={offline || !!validationError}>
               {step
                 ? t("Confirm change", "تأكيد التغيير")
                 : t("Review change", "مراجعة التغيير")}

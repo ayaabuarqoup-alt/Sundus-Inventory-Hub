@@ -1,0 +1,52 @@
+Refactor the existing Sundus Stock interface to make daily order handling simple, direct, and intuitive. All required features and business logic already exist. **This is a UI and interaction redesign only, not a feature-building task.**
+
+First inspect the current implementation and identify the actual components responsible for order lists, order creation, editing, dialogs, and branch allocation.
+
+### 1. One workspace for order handling
+- Replace the cluttered collection of cards and nested dialogs with a clean, compact order list and a clear order workspace.
+- Each order should have one compact row or card with its essential information and direct actions: Edit, Cancel, and View details when necessary.
+- Make editing possible directly from the selected order. Do not force employees to close the editor, return to the list, find the order again, and reopen it.
+- Keep order details, product editing, and branch allocation in one coherent workspace.
+- Do not require a separate review screen for every order. Validate the order inline and let the employee save, reserve, or confirm directly.
+
+### 2. Center the order form
+- Any order creation or editing dialog must be centered in the viewport, with a sensible maximum width and height.
+- Do not position the dialog against the side of the screen.
+- Use a centered modal or a dedicated centered workspace, whichever fits the existing architecture best.
+- On mobile, use the available screen width, keep controls accessible, and avoid unnecessary nested dialogs.
+- Keep the form compact, readable, and visually organized.
+
+### 3. Simplify product management
+- Keep customer details, product search, cart items, and order actions in the same workspace.
+- Make adding products, changing quantities, removing products, and cancelling an order obvious and immediate.
+- Show each product's name, SKU where useful, quantity, availability, and relevant controls without excessive descriptive text.
+- Use compact rows on desktop and clear stacked rows on mobile.
+- Do not make employees navigate to a separate page just to edit an existing order.
+
+### 4. Make branch selection automatic
+- After the employee enters the customer's city or area, automatically select the nearest branch that can fulfill the complete order, using the existing mock distance data and inventory logic.
+- If that branch cannot fulfill the complete order, automatically allocate the remaining quantities to other suitable branches based on availability, prioritizing proximity where practical.
+- Keep the order as one order with branch-level allocations.
+- Show the selected branch clearly. Only expose allocation controls and additional branch details when a shortage or multi-branch allocation requires them.
+- Let authorized employees adjust the proposed allocation if necessary.
+- If total stock is insufficient, show the shortage clearly and allow quantity changes or a partial-order proposal. Require customer approval before confirming reduced quantities.
+- Never invent live distances or use GPS.
+
+### 5. Keep actions direct
+- Provide clear actions for “Reserve for customer” and “Confirm order for preparation” in the same workspace.
+- Preserve existing reservation expiry and confirmation rules.
+- Allow editing while the order is editable, with stock availability rechecked and allocations updated safely.
+- Ask for confirmation when cancelling an order or when an action has important consequences.
+- Show validation and stock conflicts next to the affected fields instead of hiding them in complicated dialogs.
+
+### 6. Visual direction
+- Reduce the number of cards, borders, nested panels, and repeated text.
+- Improve typography, spacing, alignment, contrast, and button placement.
+- Prioritize the information employees need to act; reveal secondary details only when needed.
+- Preserve the current brand identity, Arabic and English, RTL/LTR, responsive layouts, permissions, reports, and every existing business rule.
+- Keep the project frontend-only with mock data. Do not add features, change workflows unnecessarily, or rebuild the app.
+
+### 7. Verification
+Test the new interaction flow for creating, editing, reserving, confirming, and cancelling orders; automatic nearest-branch selection; multi-branch allocation; stock shortages; role restrictions; centered dialogs; and Arabic RTL on desktop and mobile.
+
+Run the existing checks and tests. Report the specific UI interactions changed and confirm that the existing business logic was preserved.

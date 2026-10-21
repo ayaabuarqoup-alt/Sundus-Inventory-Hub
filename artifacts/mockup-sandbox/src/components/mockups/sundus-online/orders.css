@@ -27,6 +27,8 @@
   margin: 0;
 }
 .online .order-parent-card > .row {
+  flex-wrap: wrap;
+  gap: 8px;
   grid-column: 2;
   grid-row: 1/4;
   align-self: center;
@@ -287,7 +289,150 @@
 .online .cart-final .form-actions {
   justify-content: space-between;
 }
+.online dialog.member-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(660px, calc(100vw - 40px));
+  max-width: calc(100vw - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.online dialog.order-edit-dialog {
+  margin: auto;
+  width: min(1040px, calc(100vw - 40px));
+  max-width: 1040px;
+  max-height: calc(100dvh - 40px);
+}
+.online .order-cart {
+  width: min(100%, 1040px);
+  margin: 0 auto;
+}
+.online .workspace-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.online .workspace-fields:disabled {
+  opacity: 0.75;
+}
+.online .order-parent-card {
+  padding: 16px 20px;
+  border-radius: 12px;
+  gap: 5px 20px;
+}
+.online .order-parent-card h3 {
+  font-size: 18px;
+}
+.online .order-cart .cart-stage {
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.online .order-cart .cart-stage-title {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+.online .order-cart .cart-stage-title > span {
+  width: 29px;
+  height: 29px;
+  font-size: 11px;
+}
+.online .order-cart .allocation-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) auto minmax(0, 1fr);
+  gap: 12px 20px;
+  align-items: center;
+  padding: 16px 0;
+}
+.online .order-cart .allocation-line > .note,
+.online .order-cart .allocation-line > .field-error {
+  grid-column: 1/-1;
+}
+.online .order-cart .cart-item-metrics {
+  gap: 8px 15px;
+  font-size: 12px;
+  margin: 0;
+}
+.online .order-cart .cart-item-metrics strong {
+  font-size: 16px;
+}
+.online .order-cart .cart-quantity {
+  margin: 0;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+.online .order-cart .cart-quantity label {
+  max-width: 105px;
+  font-size: 12px;
+}
+.online .order-cart .cart-recommendation {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.online .order-cart .cart-final {
+  background: var(--sage);
+  padding: 18px 20px;
+  border-radius: 12px;
+}
+.online .selected-branch-label {
+  font-size: 17px;
+  padding: 12px 0;
+}
+.online .field-error {
+  color: #813f32;
+  padding: 8px 0;
+  font-weight: 700;
+}
+.online .order-cancel-form {
+  display: grid;
+  gap: 16px;
+}
+.online .order-cancel-form textarea {
+  width: 100%;
+  min-height: 90px;
+  font: inherit;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.online .order-cancel-form label {
+  margin: 0;
+}
+.online .inline-cancel {
+  margin: 16px 0;
+  padding: 20px;
+  border-inline-start: 3px solid #934b3c;
+  background: var(--paper);
+}
+.online .allocation-disclosure {
+  margin-block: 8px;
+}
 @media (max-width: 767px) {
+  .online dialog.member-dialog,
+  .online dialog.order-edit-dialog {
+    inset: 0;
+    margin: auto;
+    width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    padding: 16px;
+  }
+  .online .order-cart .allocation-line {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .online .order-cart .cart-item-metrics {
+    gap: 10px 20px;
+  }
+  .online .order-cart .cart-quantity {
+    justify-content: flex-start;
+  }
   .online .order-parent-card {
     grid-template-columns: minmax(0, 1fr);
     padding: 20px;

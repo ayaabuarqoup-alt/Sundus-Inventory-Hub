@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { actionReasonMissing } from "./actionGates";
 import { useCatalog } from "./CatalogContext";
 import {
   OrderCards,
   OrderDetailSections,
   approvalMissing,
 } from "./OrderPresentation";
-import { OrderEditControl } from "./OrderEditControl";
+import { OrderRowActions } from "./OrderEditControl";
 import type { OrderGroup } from "./allocations";
 import { uniqueOrderCount, orderKey } from "./branches";
 import { isLead, memberActionNames, seedMembers, type Member } from "./members";
@@ -266,7 +267,10 @@ export function Team({
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
-  const detail = visible.find((r) => r.id === selected);
+  const [editingId, setEditingId] = useState("");
+  const detail =
+    visible.find((r) => r.id === selected) ??
+    (editingId ? visible.find((r) => orderKey(r) === editingId) : undefined);
   const remaining = (r: Reservation) => {
     const minutes = Math.max(0, Math.ceil((r.expires - now) / 60000));
     return t(
@@ -276,6 +280,15 @@ export function Team({
   };
   const act = (action: Exclude<Action, "created" | "expired">) => {
     if (!detail) return;
+    if (actionReasonMissing(action, reason)) {
+      setFeedback(
+        t(
+          "Enter a non-empty reason before cancelling or extending.",
+          "أدخل سبباً غير فارغ قبل الإلغاء أو التمديد.",
+        ),
+      );
+      return;
+    }
     if (
       action === "cancelled" &&
       !window.confirm(
@@ -286,7 +299,13 @@ export function Team({
       )
     )
       return;
-    const result = run({ kind: "act", actor, id: detail.id, action, reason });
+    const result = run({
+      kind: "act",
+      actor,
+      id: detail.id,
+      action,
+      reason: reason.trim(),
+    });
     setFeedback(
       result.error === "reason"
         ? t("Enter a non-empty reason.", "أدخل سبباً غير فارغ.")
@@ -434,7 +453,8 @@ export function Team({
       </p>
       <OrderCards
         controls={(id) => (
-          <OrderEditControl
+          <OrderRowActions
+            onWorkspaceChange={(id) => setEditingId(id ?? "")}
             state={state}
             actor={actor}
             ar={ar}
@@ -445,8 +465,10 @@ export function Team({
             id={id}
           />
         )}
-        records={visible.filter((r) =>
-          filtered.some((f) => orderKey(f) === orderKey(r)),
+        records={visible.filter(
+          (r) =>
+            filtered.some((f) => orderKey(f) === orderKey(r)) ||
+            orderKey(r) === editingId,
         )}
         onSelect={(id) => {
           setSelected(id);
@@ -477,7 +499,8 @@ export function Team({
             groups={groups}
             selected={detail.id}
             controls={(id) => (
-              <OrderEditControl
+              <OrderRowActions
+                onWorkspaceChange={(id) => setEditingId(id ?? "")}
                 state={state}
                 actor={actor}
                 ar={ar}
@@ -579,6 +602,14 @@ export function Team({
               maxLength={500}
             />
           </label>
+          {!reason.trim() && (
+            <p className="muted" role="status">
+              {t(
+                "Enter a reason to enable cancellation and extension.",
+                "أدخل سبباً لتفعيل الإلغاء والتمديد.",
+              )}
+            </p>
+          )}
           <div className="row form-actions">
             <button
               className="primary"
@@ -592,13 +623,21 @@ export function Team({
               {t("Confirm order", "تأكيد الطلب")}
             </button>
             <button
-              disabled={offline || !eligible(detail, "extended", now)}
+              disabled={
+                offline ||
+                actionReasonMissing("extended", reason) ||
+                !eligible(detail, "extended", now)
+              }
               onClick={() => act("extended")}
             >
               {t("Extend +6 hours", "تمديد +٦ ساعات")}
             </button>
             <button
-              disabled={offline || !eligible(detail, "cancelled", now)}
+              disabled={
+                offline ||
+                actionReasonMissing("cancelled", reason) ||
+                !eligible(detail, "cancelled", now)
+              }
               onClick={() => act("cancelled")}
             >
               {t("Cancel reservation", "إلغاء الحجز")}
