@@ -13,7 +13,15 @@ export function BranchHeading({tasks=false}:{tasks?:boolean}){
  const {t,ar,go}=useS();
  return <><div className="bw-breadcrumb"><span><i/>{t("RAMALLAH BRANCH","فرع رام الله")}</span><span>{t("Branch employee workspace","مساحة عمل موظف الفرع")}</span></div><div className="bw-title"><div><p className="bw-kicker">{t("A LITTLE CARE. EVERY DAY.","عناية بسيطة. كل يوم.")}</p><h1>{tasks?t("Ready for a good handover.","كل طلب جاهز، بكل عناية."):t("Count with confidence.","عدّ بوضوح. واطمئن.")}</h1><p>{tasks?t("Find the order. Check every piece. Confirm the handover.","اعثر على الطلب. تحقّق من كل قطعة. ثم أكّد التسليم."):t("A shelf at a time. Know what’s here, and what needs a second look.","رفاً بعد رف. اعرف ما لديك، وما يحتاج إلى مراجعة.")}</p></div><span className="bw-shift"><Leaf size={18}/>{t("Your branch. Your shift.","فرعك. ورديتك.")}</span></div><nav className="bw-switch" aria-label={t("Daily workspace","العمل اليومي")}><button className={!tasks?"active":""} onClick={()=>go("Count")}><ClipboardCheck size={18}/>{t("Stock count","جرد المخزون")}</button><a className={tasks?"active":""} href={`/__mockup/preview/sundus/BranchTasks?lang=${ar?"ar":"en"}`}><PackageCheck size={18}/>{t("Order preparation","تجهيز الطلبات")}</a></nav></>;
 }
-export function Count(){return <Shell screen="Count"><CountWorkspace/></Shell>}
+export function Count(){return <Shell screen="Count"><StaffSalesEntry/><CountWorkspace/></Shell>}
+function StaffSalesEntry(){
+ const {role,t,ar}=useS();
+ if(role!=="store_staff")return null;
+ return <aside style={{background:"#e6eadb",border:"1px solid #d6ddc7",borderRadius:15,padding:"17px 20px",marginBottom:24,display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:14}}>
+ <div><strong style={{fontSize:14}}>{t("A walk-in customer? Start here.","زبون داخل الفرع؟ ابدأ هنا.")}</strong><p style={{fontSize:11,color:"#737d61",marginTop:5}}>{t("A separate basket for in-store sales. Online preparation stays in its own workflow.","سلة مستقلة للمبيعات داخل الفرع. يبقى تجهيز الطلبات الإلكترونية منفصلاً.")}</p></div>
+ <a style={{background:"#52603a",color:"#faf9f1",textDecoration:"none",borderRadius:24,padding:"11px 17px",fontSize:12,display:"flex",alignItems:"center",gap:9}} href={`/__mockup/preview/sundus/StaffSales?lang=${ar?"ar":"en"}&role=store_staff`}>{t("Open in-store sales · preview","المبيعات داخل الفرع · معاينة")}<ArrowRight size={15}/></a>
+ </aside>;
+}
 function CountWorkspace(){const [shift,setShift]=useState("open");return <CountBody key={shift} shift={shift} setShift={setShift}/>;}
 function CountBody({shift,setShift}:{shift:string;setShift:(v:string)=>void}){
  const {t,ar,state,notify}=useS();

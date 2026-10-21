@@ -12,6 +12,7 @@ export const modules: ModuleMap = {
   "./components/mockups/sundus/ManagerWorkspace.tsx": () => import("../components/mockups/sundus/ManagerWorkspace.tsx"),
   "./components/mockups/sundus/Reservations.tsx": () => import("../components/mockups/sundus/Reservations.tsx"),
   "./components/mockups/sundus/Reserve.tsx": () => import("../components/mockups/sundus/Reserve.tsx"),
+  "./components/mockups/sundus/StaffSales.tsx": () => import("../components/mockups/sundus/StaffSales.tsx"),
   "./components/mockups/sundus/Stock.tsx": () => import("../components/mockups/sundus/Stock.tsx"),
   "./components/mockups/sundus/Tasks.tsx": () => import("../components/mockups/sundus/Tasks.tsx"),
   "./components/mockups/sundus/Team.tsx": () => import("../components/mockups/sundus/Team.tsx"),
