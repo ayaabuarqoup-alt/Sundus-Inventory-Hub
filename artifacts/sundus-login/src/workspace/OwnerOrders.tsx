@@ -22,6 +22,7 @@ import { uniqueOrderCount, orderKey } from "./branches";
 export function OwnerOrders(p: OwnerProps) {
   const { state, ar, t, actor, now, run, offline } = p,
     d = ownerData(state);
+  const staff=state.members?.find(m=>m.id===actor)?.role==="store_staff";
   const [search, setSearch] = useState(""),
     [store, setStore] = useState(
       p.scope === undefined ? "" : String(p.scope + 1),
@@ -179,6 +180,7 @@ export function OwnerOrders(p: OwnerProps) {
         {rows.length} {t("reservation lines", "أسطر حجز")}
       </p>
       <OrderCards
+        showCustomer={!staff}
         controls={(id) => (
           <OrderRowActions
             {...p}
@@ -198,6 +200,7 @@ export function OwnerOrders(p: OwnerProps) {
       {detail && (
         <section className="order-workflow-detail">
           <OrderDetailSections
+            showCustomer={!staff}
             records={state.records.filter(
               (r) => orderKey(r) === orderKey(detail),
             )}
@@ -259,18 +262,18 @@ export function OwnerOrders(p: OwnerProps) {
               {detail.draft.qty} {t("units", "قطعة")} ·{" "}
               {d.stores[detail.draft.store].name[ar ? 1 : 0]}
             </p>
-            <p>
+            {!staff&&<p>
               {detail.draft.name} · {detail.draft.contact} ·{" "}
               {detail.draft.conversation}
-            </p>
-            <p>
+            </p>}
+            {!staff&&<p>
               {t("Customer city / area", "مدينة / منطقة الزبون")}:{" "}
               {detail.draft.city ??
                 t(
                   "Not recorded in the imported historical record",
                   "غير مسجلة في هذا السجل التاريخي المستورد",
                 )}
-            </p>
+            </p>}
             <p>
               {t("Created", "أُنشئ")}:{" "}
               <Timestamp time={detail.created} ar={ar} /> ·{" "}

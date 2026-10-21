@@ -134,6 +134,7 @@ export function OrderEditControl(
 export function OrderRowActions(
   p: OwnerProps & { id: string; onWorkspaceChange?: (id?: string) => void },
 ) {
+  if (p.state.members?.find(m=>m.id===p.actor)?.role==="store_staff") return <OrderCancelControl {...p}/>;
   return (
     <>
       <OrderEditControl {...p} />

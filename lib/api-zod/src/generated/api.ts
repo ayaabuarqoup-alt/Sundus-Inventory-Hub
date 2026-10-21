@@ -8,6 +8,94 @@
 import * as zod from 'zod';
 
 
+export const sundusStaffSalesQueryOffsetMin = 0;
+export const sundusStaffSalesQueryOffsetMax = 100000;
+
+
+
+export const SundusStaffSalesQueryParams = zod.object({
+  "date": zod.coerce.string().optional().describe('YYYY-MM-DD or today; omitted for all dates'),
+  "offset": zod.coerce.number().int().min(sundusStaffSalesQueryOffsetMin).max(sundusStaffSalesQueryOffsetMax).optional()
+})
+
+export const SundusStaffSalesResponse = zod.object({
+  "catalog": zod.array(zod.object({
+  "productId": zod.number().int(),
+  "name": zod.array(zod.string()),
+  "code": zod.string(),
+  "category": zod.array(zod.string()),
+  "unitCents": zod.number().int(),
+  "available": zod.number().int(),
+  "active": zod.boolean()
+})),
+  "branch": zod.array(zod.string()),
+  "employee": zod.string(),
+  "today": zod.string(),
+  "timezone": zod.string(),
+  "daily": zod.object({
+  "grossCents": zod.number().int(),
+  "transactions": zod.number().int(),
+  "units": zod.number().int()
+}),
+  "receipts": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "employee": zod.string(),
+  "branch": zod.string(),
+  "time": zod.coerce.date(),
+  "totalCents": zod.number().int(),
+  "status": zod.enum(['Completed']),
+  "lines": zod.array(zod.object({
+  "productId": zod.number().int(),
+  "name": zod.string(),
+  "code": zod.string(),
+  "quantity": zod.number().int(),
+  "unitCents": zod.number().int(),
+  "lineCents": zod.number().int()
+}))
+})),
+  "limit": zod.number().int()
+})
+
+
+
+export const sundusCompleteStaffSaleBodyLinesItemQuantityMax = 10000;
+
+export const sundusCompleteStaffSaleBodyLinesItemExpectedUnitCentsMin = 0;
+export const sundusCompleteStaffSaleBodyLinesItemExpectedUnitCentsMax = 100000000;
+
+export const sundusCompleteStaffSaleBodyLinesMax = 100;
+
+
+
+export const SundusCompleteStaffSaleBody = zod.object({
+  "requestId": zod.string().uuid(),
+  "lines": zod.array(zod.object({
+  "productId": zod.number().int().min(1),
+  "quantity": zod.number().int().min(1).max(sundusCompleteStaffSaleBodyLinesItemQuantityMax),
+  "expectedUnitCents": zod.number().int().min(sundusCompleteStaffSaleBodyLinesItemExpectedUnitCentsMin).max(sundusCompleteStaffSaleBodyLinesItemExpectedUnitCentsMax)
+})).min(1).max(sundusCompleteStaffSaleBodyLinesMax)
+})
+
+export const SundusCompleteStaffSaleResponse = zod.object({
+  "receipt": zod.object({
+  "id": zod.string().uuid(),
+  "employee": zod.string(),
+  "branch": zod.string(),
+  "time": zod.coerce.date(),
+  "totalCents": zod.number().int(),
+  "status": zod.enum(['Completed']),
+  "lines": zod.array(zod.object({
+  "productId": zod.number().int(),
+  "name": zod.string(),
+  "code": zod.string(),
+  "quantity": zod.number().int(),
+  "unitCents": zod.number().int(),
+  "lineCents": zod.number().int()
+}))
+})
+})
+
+
 export const sundusCreateEmployeeBodyNameMax = 150;
 
 export const sundusCreateEmployeeBodyEmailMax = 254;

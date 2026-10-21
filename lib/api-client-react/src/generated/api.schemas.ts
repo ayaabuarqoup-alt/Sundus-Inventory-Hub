@@ -221,3 +221,96 @@ export interface HealthStatus {
   status: string;
 }
 
+export type StaffSaleInputLinesItem = {
+  /** @minimum 1 */
+  productId: number;
+  /**
+     * @minimum 1
+     * @maximum 10000
+     */
+  quantity: number;
+  /**
+     * @minimum 0
+     * @maximum 100000000
+     */
+  expectedUnitCents: number;
+};
+
+export interface StaffSaleInput {
+  requestId: string;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  lines: StaffSaleInputLinesItem[];
+}
+
+export interface StaffProduct {
+  productId: number;
+  name: string[];
+  code: string;
+  category: string[];
+  unitCents: number;
+  available: number;
+  active: boolean;
+}
+
+export type StaffReceiptStatus = typeof StaffReceiptStatus[keyof typeof StaffReceiptStatus];
+
+
+export const StaffReceiptStatus = {
+  Completed: 'Completed',
+} as const;
+
+export type StaffReceiptLinesItem = {
+  productId: number;
+  name: string;
+  code: string;
+  quantity: number;
+  unitCents: number;
+  lineCents: number;
+};
+
+export interface StaffReceipt {
+  id: string;
+  employee: string;
+  branch: string;
+  time: string;
+  totalCents: number;
+  status: StaffReceiptStatus;
+  lines: StaffReceiptLinesItem[];
+}
+
+export type StaffSalesSnapshotDaily = {
+  grossCents: number;
+  transactions: number;
+  units: number;
+};
+
+export interface StaffSalesSnapshot {
+  catalog: StaffProduct[];
+  branch: string[];
+  employee: string;
+  today: string;
+  timezone: string;
+  daily: StaffSalesSnapshotDaily;
+  receipts: StaffReceipt[];
+  limit: number;
+}
+
+export type SundusStaffSalesParams = {
+/**
+ * YYYY-MM-DD or today; omitted for all dates
+ */
+date?: string;
+/**
+ * @minimum 0
+ * @maximum 100000
+ */
+offset?: number;
+};
+
+export type SundusCompleteStaffSale200 = {
+  receipt: StaffReceipt;
+};
+

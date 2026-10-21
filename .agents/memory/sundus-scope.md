@@ -3,6 +3,18 @@ name: Sundus scope and stock safety
 description: User constraints on staged development and future reservation safety.
 ---
 
+Store Staff walk-in sales and online preparation are separate workflows and transaction types sharing authoritative branch inventory. A visit is one multi-product sale; standard walk-in sales must not require customer personal details. The staff enhancement must not redesign manager pages.
+
+**Why:** The user's branch-employee sales brief explicitly distinguishes these responsibilities and corrects the target role to Store Staff, not Store Manager.
+
+**How to apply:** Keep online reservations/preparation separate from walk-in carts, receipts and metrics; both must obey atomic sellable-stock and exactly-once deduction rules. Never silently edit/delete completed sales.
+
+Until branch hours/timezones are configurable, use Asia/Hebron calendar-midnight boundaries for walk-in daily reporting, not the employee browser's timezone.
+
+**Why:** Branch configuration is absent; server-consistent business days prevent differing daily totals across devices and DST boundaries. Opening/closing shift reporting is not yet a defined business rule.
+
+**How to apply:** Label the reporting timezone and midnight-day limitation. Do not invent refunds, net sales or shift-close rules when their underlying records/rules are absent.
+
 Build only the step the user authorizes. Database setup does not authorize UI or reservation implementation. Preserve the supplied schema and seed data unchanged unless the user authorizes changes.
 
 **Why:** The user explicitly requested step 1 only, no UI, and exact execution of the supplied SQL.

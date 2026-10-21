@@ -6,6 +6,7 @@ import { transition, reconcile, type Command } from "@workspace/sundus-domain/wo
 import { account, transaction, AuthError, fail } from "../lib/sundus-auth";
 import { hydrate, mirror, scopedState, type Metadata } from "../lib/live-workspace";
 import { commandSchema } from "../lib/live-command";
+import staffSales from "./sundus-staff-sales";
 
 const router = Router();
 router.use(cookieParser());
@@ -20,16 +21,17 @@ router.use((req, res, next) => {
   }
   next();
 });
+router.use("/staff-sales", staffSales);
 router.all(["/", "/command"], async (req, res) => {
   if (!((req.path === "/" && req.method === "GET") || (req.path === "/command" && req.method === "POST"))) { res.sendStatus(405); return; }
   try {
     const envelope = req.method === "POST" ? SundusWorkspaceCommandBody.parse(req.body) : null;
     const parsed = envelope ? commandSchema.parse(envelope.command) : null;
     const result = await transaction(async db => {
-      const actor = (await account(db, req))!;
-      if (!actor.legacy_user_id) fail(403, "Configured accounts only.");
       const { rows: [locked] } = await db.query("SELECT metadata,revision FROM sundus_live_state WHERE id=1 FOR UPDATE");
       if (!locked) fail(503, "Workspace migration is required.");
+      const actor = (await account(db, req))!;
+      if (!actor.legacy_user_id) fail(403, "Configured accounts only.");
       const loaded = await hydrate(db, locked.metadata as Metadata);
       const now = Date.now();
       const fresh = reconcile(loaded.state, now);
@@ -45,6 +47,7 @@ router.all(["/", "/command"], async (req, res) => {
           duplicate = true;
         } else {
           const command = { ...parsed, actor: actor.id } as Command;
+          if (actor.role === "store_staff" && command.kind === "editOrder") fail(403,"Staff prepare and hand over orders; order edits require a manager.");
           if (command.kind === "act" && ["preparing","sent"].includes(command.action)
             && !["owner","store_manager","store_staff"].includes(actor.role)) fail(403, "Fulfillment is restricted to the assigned branch or owner.");
           // Actors and branch edit scopes always derive from the authenticated DB account.
@@ -69,7 +72,7 @@ router.all(["/", "/command"], async (req, res) => {
       const changed = JSON.stringify(next) !== JSON.stringify(loaded.state);
       if (changed) await mirror(db, loaded, next, actor, now);
       const state = scopedState(next, actor);
-      return { state, actor: actor.id, now, revision: Number(locked.revision) + (changed ? 1 : 0), ...(error ? { error } : {}), ...(record && !duplicate ? { record } : {}) };
+      return { state, actor: actor.id, now, revision: Number(locked.revision) + (changed ? 1 : 0), ...(error ? { error } : {}), ...(record && !duplicate ? { record: state.records.find(r=>r.id===record.id) } : {}) };
     });
     res.json(result);
   } catch (e) {

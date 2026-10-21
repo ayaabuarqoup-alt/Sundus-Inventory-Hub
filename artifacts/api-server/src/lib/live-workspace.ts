@@ -27,7 +27,9 @@ export async function hydrate(db: PoolClient, meta: Metadata): Promise<Loaded> {
   const stock = (await db.query("SELECT * FROM store_inventory ORDER BY store_id,item_id")).rows;
   const reservations = (await db.query("SELECT * FROM reservations ORDER BY reservation_id")).rows;
   const sales = (await db.query(`SELECT o.*,d.customer_handle,d.handled_by FROM sales_orders o
-    LEFT JOIN instagram_dms d ON d.dm_id=o.dm_id ORDER BY o.order_id`)).rows;
+    LEFT JOIN instagram_dms d ON d.dm_id=o.dm_id
+    WHERE NOT EXISTS (SELECT 1 FROM sundus_walkin_lines w WHERE w.order_id=o.order_id)
+    ORDER BY o.order_id`)).rows;
   const old = meta.state;
   const storeIds = stores.map(s => s.store_id as number), productIds = products.map(p => p.item_id as number);
   const categories = [...new Set(products.map(p => p.category as string))];
@@ -175,15 +177,18 @@ export function scopedState(state: State, actor: Account): State {
   const records = state.records.filter(r => branch ? r.draft.store === member.store
     : actor.role === "online_lead" ? r.historical || state.members!.some(m => m.id === r.actorId && m.team === member.team) : r.actorId === actor.id);
   const ids = new Set(records.map(r => r.groupId ?? r.id));
-  return { ...state, records,
+  const staff = actor.role === "store_staff";
+  return { ...state, records: staff ? records.map(r => ({...r, draft:{...r.draft,name:"",contact:"",customerId:"",conversation:"",city:""}})) : records,
     baseline: branch ? state.baseline.filter(i => i.store === member.store) : state.baseline,
     groups: state.groups?.filter(g => ids.has(g.id)).map(g => {
       if (!branch) return g;
       const lines = records.filter(r => r.groupId === g.id);
-      return { ...g, edits: undefined, requested: sumRequests(lines), currentRequested: sumRequests(lines), approved: sumRequests(lines),
+      return { ...g, ...(staff ? {customer:undefined,city:""} : {}), edits: undefined, requested: sumRequests(lines), currentRequested: sumRequests(lines), approved: sumRequests(lines),
         originalApproval: undefined, editBlocked: state.records.some(r => r.groupId === g.id && (r.historical || !["Reserved","Confirmed","Preparing"].includes(r.status))) };
     }),
-    activities: state.activities.filter(e => branch ? e.store === member.store : e.user === actor.id || ids.has(e.groupId ?? e.ref)),
+    activities: state.activities.filter(e => branch ? e.store === member.store : e.user === actor.id || ids.has(e.groupId ?? e.ref)).map(e => staff
+      ? {id:e.id,ref:e.ref,groupId:e.groupId,action:e.action,actorRole:e.actorRole,store:e.store,product:e.product,user:e.user,time:e.time}
+      : e),
     owner: { ...state.owner!, tokens: [], movements: state.owner!.movements.filter(m => branch ? m.store === member.store : false) },
     members: state.members!.map(m => {
       const allowed = m.id === actor.id || actor.role === "store_manager" && m.role === "store_staff" && m.store === member.store

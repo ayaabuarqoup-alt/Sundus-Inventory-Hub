@@ -10,12 +10,13 @@ import { approvalMissing } from "./OrderPresentation";
 import { ManagerInventoryOverview } from "./ManagerInventoryOverview";
 import { showManagerOverview } from "./managerOverviewMetrics";
 import { calendarDay } from "./managerInventoryTools";
+import { StaffSales } from "./StaffSales";
 export function BranchWorkspace(p: OwnerProps) {
   const owner = isOwner(p.state, p.actor),
     member = branchMember(p.state, p.actor),
     d = ownerData(p.state);
   const [selected, setSelected] = useState(""),
-    [section, setSection] = useState("inventory");
+    [section, setSection] = useState(member?.role==="store_staff"?"sales":"inventory");
   const scope = owner
     ? selected === ""
       ? undefined
@@ -46,6 +47,7 @@ export function BranchWorkspace(p: OwnerProps) {
     },
   };
   const items = [
+    ...(member?.role === "store_staff" ? [["sales","In-store Sales & Daily History","المبيعات داخل الفرع والسجل اليومي"]] : []),
     ["inventory", "Inventory & Movements", "المخزون والحركات"],
     ["orders", "Orders & Reservations", "الطلبات والحجوزات"],
     ["employees", "Branch Employees", "موظفو الفرع"],
@@ -107,14 +109,15 @@ export function BranchWorkspace(p: OwnerProps) {
               key={id}
               onClick={() => setSection(id)}
             >
-              {p.t(en, ar)}
+              {member?.role==="store_staff"&&id==="orders"?p.t("Online order preparation","تجهيز الطلبات الإلكترونية"):p.t(en, ar)}
             </button>
           ))}
         </nav>
         <div
           className="owner-content"
-          key={`${scope ?? "all"}-${section}-${p.actor}`}
+          key={`${scope ?? "all"}-${member?.role==="store_staff"?"staff":section}-${p.actor}`}
         >
+          {member?.role==="store_staff"&&<div hidden={section!=="sales"}><StaffSales actor={p.actor} branchScope={scope} ar={p.ar} t={p.t} active={section==="sales"}/></div>}
           {section === "inventory" && (showManagerOverview(state, p.actor, section)
             ? <ManagerInventoryOverview key={`${p.actor}-${scope}-${calendarDay(p.now)}`} {...props}/>
             : <OwnerInventory {...props}/>)}{" "}

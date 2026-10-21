@@ -23,13 +23,14 @@ export function approvalMissing(
   );
 }
 type Props = {
+  showCustomer?: boolean;
   records: Reservation[];
   t: T;
   ar: boolean;
   controls: (id: string) => ReactNode;
   onSelect: (id: string) => void;
 };
-export function OrderCards({ records, t, ar, controls, onSelect }: Props) {
+export function OrderCards({ records, t, ar, controls, onSelect, showCustomer=true }: Props) {
   const { stores } = useCatalog();
   return (
     <div className="order-card-list">
@@ -47,7 +48,7 @@ export function OrderCards({ records, t, ar, controls, onSelect }: Props) {
                   : t(...statusNames[status])}
               </span>
             </div>
-            <h3>{first.draft.name || t("Customer not recorded", "اسم الزبون غير مسجل")}</h3>
+            {showCustomer&&<h3>{first.draft.name || t("Customer not recorded", "اسم الزبون غير مسجل")}</h3>}
             {first.historical && <small>{t("Imported history · read-only · monetary values estimated", "سجل مستورد · للقراءة فقط · قيم مالية تقديرية")}</small>}
             <div className="order-card-meta">
               <span>
@@ -94,6 +95,7 @@ export function OrderDetailSections({
   groups,
   scope,
   selected,
+  showCustomer=true,
 }: Props & { groups?: OrderGroup[]; scope?: number; selected: string }) {
   const { products, stores } = useCatalog(),
     first = records[0];
@@ -108,7 +110,7 @@ export function OrderDetailSections({
         </h2>
         {controls(orderKey(first))}
       </div>
-      <section className="order-detail-section">
+      {showCustomer&&<section className="order-detail-section">
         <h3>{t("Customer", "الزبون")}</h3>
         <strong>{first.draft.name}</strong>
         <p>
@@ -116,7 +118,7 @@ export function OrderDetailSections({
           {first.draft.city || t("City not recorded", "المدينة غير مسجلة")}
         </p>
         {first.draft.conversation && <p>{first.draft.conversation}</p>}
-      </section>
+      </section>}
       <section className="order-detail-section">
         <h3>{t("Products", "الأصناف")}</h3>
         {ids.map((product) => (

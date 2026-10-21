@@ -20,6 +20,47 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /sundus-workspace/staff-sales:
+    get:
+      operationId: sundusStaffSales
+      security: [{ sundusSession: [] }]
+      parameters:
+        - { in: query, name: date, schema: { type: string }, description: "YYYY-MM-DD or today; omitted for all dates" }
+        - { in: query, name: offset, schema: { type: integer, minimum: 0, maximum: 100000 } }
+      responses:
+        "200":
+          description: Assigned-branch walk-in catalog, daily totals and persisted receipts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffSalesSnapshot" }
+        default:
+          description: Request rejected
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthFailure" }
+    post:
+      operationId: sundusCompleteStaffSale
+      security: [{ sundusSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StaffSaleInput" }
+      responses:
+        "200":
+          description: Persisted completed receipt; replay returns the same receipt
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [receipt]
+                properties:
+                  receipt: { $ref: "#/components/schemas/StaffReceipt" }
+        default:
+          description: Rejected or uncertain request; retry identical payload and requestId to recover
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthFailure" }
   /sundus-auth/employees:
     post:
       operationId: sundusCreateEmployee
@@ -349,4 +390,73 @@ components:
           type: string
       required:
         - status
+    StaffSaleInput:
+      type: object
+      additionalProperties: false
+      required: [requestId, lines]
+      properties:
+        requestId: { type: string, format: uuid }
+        lines:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [productId, quantity, expectedUnitCents]
+            properties:
+              productId: { type: integer, minimum: 1 }
+              quantity: { type: integer, minimum: 1, maximum: 10000 }
+              expectedUnitCents: { type: integer, minimum: 0, maximum: 100000000 }
+    StaffProduct:
+      type: object
+      required: [productId, name, code, category, unitCents, available, active]
+      properties:
+        productId: { type: integer }
+        name: { type: array, items: { type: string } }
+        code: { type: string }
+        category: { type: array, items: { type: string } }
+        unitCents: { type: integer }
+        available: { type: integer }
+        active: { type: boolean }
+    StaffReceipt:
+      type: object
+      required: [id, employee, branch, time, totalCents, status, lines]
+      properties:
+        id: { type: string, format: uuid }
+        employee: { type: string }
+        branch: { type: string }
+        time: { type: string, format: date-time }
+        totalCents: { type: integer }
+        status: { type: string, enum: [Completed] }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [productId, name, code, quantity, unitCents, lineCents]
+            properties:
+              productId: { type: integer }
+              name: { type: string }
+              code: { type: string }
+              quantity: { type: integer }
+              unitCents: { type: integer }
+              lineCents: { type: integer }
+    StaffSalesSnapshot:
+      type: object
+      required: [catalog, branch, employee, today, timezone, daily, receipts, limit]
+      properties:
+        catalog: { type: array, items: { $ref: "#/components/schemas/StaffProduct" } }
+        branch: { type: array, items: { type: string } }
+        employee: { type: string }
+        today: { type: string }
+        timezone: { type: string }
+        daily:
+          type: object
+          required: [grossCents, transactions, units]
+          properties:
+            grossCents: { type: integer }
+            transactions: { type: integer }
+            units: { type: integer }
+        receipts: { type: array, items: { $ref: "#/components/schemas/StaffReceipt" } }
+        limit: { type: integer }
 

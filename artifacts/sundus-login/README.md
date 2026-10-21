@@ -45,12 +45,25 @@ Routing/distances and notification delivery are not configured. Branch allocatio
 
 For Replit-managed production, review the development-schema diff in Publish without data overwrite. This work does not publish or provision a production database.
 
+## Store-staff walk-in sales
+
+The staff-only **In-store Sales & Daily History** section is separate from online order preparation. It uses the real assigned-branch catalog and sellable inventory, and requires explicit price/quantity review before saving. Manager inventory tabs/navigation and owner Add Employee are unchanged.
+
+`003_sundus_walkin_dev.sql` was applied explicitly in development. Receipt parents and price-snapshot metadata reference existing `sales_orders` lines (DM null); physical deductions and `stock_updates` audit entries commit in the same transaction. Walk-in lines are excluded from online/imported hydration to prevent duplicate stock consumption or invented online orders. Existing online/imported reports remain unchanged; this staff dashboard reports walk-in transactions only.
+
+GET/POST `/api/sundus-workspace/staff-sales` requires an authenticated `store_staff` account. Branch and employee derive from the session; client prices are expected review values, never authoritative. Receipts preserve employee/branch/time/product/code/quantity and integer-cent prices/totals. The global workspace row is locked before the actor, matching online commands. Activity flags, prices, physical stock and online holds are checked under that lock. Price changes require a new review. Identical actor/branch/payload/request-ID retries return the original receipt.
+
+Uncertain network results lock the basket and retain the exact request in actor-keyed session storage, across reloads in the same browser tab, until an identical retry retrieves its receipt. No unknown response is called successful. Do not clear browser storage while recovering a checkout; closing the tab may lose the recovery draft, so check persisted history before recording that visit again. No customer personal details are requested; staff online-preparation responses redact customer contact fields.
+
+Daily totals use PostgreSQL `AT TIME ZONE 'Asia/Hebron'`, including DST. No branch opening hours are configured, so a day is calendar midnight to midnight. History is date-filterable and paginated (100 receipts/page). Gross recorded sales, transaction count and units are real. Refunds/cancellations are not implemented for walk-in receipts; net sales is explicitly not calculable, not a fabricated zero-refund figure. Completed receipts cannot be edited/deleted. No seed history is converted into staff receipts.
+
 ## Verification
 
 ```sh
 pnpm --filter @workspace/api-spec run codegen
 pnpm run typecheck
 pnpm --filter @workspace/api-server run test:auth
+pnpm --filter @workspace/api-server run test:staff-sales
 pnpm --filter @workspace/sundus-login run test
 pnpm --filter @workspace/api-server run build
 PORT=5173 BASE_PATH=/ pnpm --filter @workspace/sundus-login run build

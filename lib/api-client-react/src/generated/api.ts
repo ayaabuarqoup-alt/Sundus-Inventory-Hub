@@ -33,6 +33,10 @@ import type {
   PinAcceptance,
   PinChange,
   SecretLink,
+  StaffSaleInput,
+  StaffSalesSnapshot,
+  SundusCompleteStaffSale200,
+  SundusStaffSalesParams,
   UserAction,
   WorkspaceInput,
   WorkspaceSnapshot
@@ -64,6 +68,166 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSundusStaffSalesUrl = (params?: SundusStaffSalesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/sundus-workspace/staff-sales?${stringifiedParams}` : `/api/sundus-workspace/staff-sales`
+}
+
+export const sundusStaffSales = async (params?: SundusStaffSalesParams, options?: Parameters<typeof customFetch>[1]): Promise<StaffSalesSnapshot> => {
+
+  return customFetch<StaffSalesSnapshot>(getSundusStaffSalesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSundusStaffSalesQueryKey = (params?: SundusStaffSalesParams,) => {
+    return [
+    `/api/sundus-workspace/staff-sales`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSundusStaffSalesQueryOptions = <TData = Awaited<ReturnType<typeof sundusStaffSales>>, TError = ErrorType<AuthFailure>>(params?: SundusStaffSalesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof sundusStaffSales>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSundusStaffSalesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sundusStaffSales>>> = ({ signal }) => sundusStaffSales(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sundusStaffSales>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SundusStaffSalesQueryResult = NonNullable<Awaited<ReturnType<typeof sundusStaffSales>>>
+export type SundusStaffSalesQueryError = ErrorType<AuthFailure>
+
+
+
+export function useSundusStaffSales<TData = Awaited<ReturnType<typeof sundusStaffSales>>, TError = ErrorType<AuthFailure>>(
+ params?: SundusStaffSalesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof sundusStaffSales>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSundusStaffSalesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSundusCompleteStaffSaleUrl = () => {
+
+
+
+
+  return `/api/sundus-workspace/staff-sales`
+}
+
+export const sundusCompleteStaffSale = async (staffSaleInput: StaffSaleInput, options?: Parameters<typeof customFetch>[1]): Promise<SundusCompleteStaffSale200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SundusCompleteStaffSale200>(getSundusCompleteStaffSaleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(staffSaleInput)
+  }
+);}
+
+
+
+
+
+export const getSundusCompleteStaffSaleMutationKey = () => ['sundusCompleteStaffSale'] as const;
+
+export const getSundusCompleteStaffSaleMutationOptions = <TError = ErrorType<AuthFailure>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sundusCompleteStaffSale>>, TError,SundusCompleteStaffSaleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sundusCompleteStaffSale>>, TError,SundusCompleteStaffSaleMutationVariables, TContext> => {
+
+const mutationKey = getSundusCompleteStaffSaleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sundusCompleteStaffSale>>, SundusCompleteStaffSaleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sundusCompleteStaffSale(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SundusCompleteStaffSaleMutationResult = NonNullable<Awaited<ReturnType<typeof sundusCompleteStaffSale>>>
+    export type SundusCompleteStaffSaleMutationBody = BodyType<StaffSaleInput>
+    export type SundusCompleteStaffSaleMutationError = ErrorType<AuthFailure>
+    export type SundusCompleteStaffSaleMutationVariables = {data: BodyType<StaffSaleInput>}
+
+    export const useSundusCompleteStaffSale = <TError = ErrorType<AuthFailure>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sundusCompleteStaffSale>>, TError,SundusCompleteStaffSaleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sundusCompleteStaffSale>>,
+        TError,
+        SundusCompleteStaffSaleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSundusCompleteStaffSaleMutationOptions(options));
+    }
 
 export const getSundusCreateEmployeeUrl = () => {
 
