@@ -185,6 +185,10 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
         added: old?.added ?? p.now,
         addedBy: old?.addedBy ?? actor,
       };
+      // Manager profile drafts never change account access, branch or login contacts.
+      if (manager && old) {
+        Object.assign(member, { role: old.role, status: old.status, store: old.store, team: old.team, email: old.email, phone: old.phone, method: old.method });
+      }
       command = { ...base, action: "user", member };
     } else if (kind === "products")
       command = {
@@ -429,12 +433,12 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
           }
         >
           <Field
-            label={t("English name", "الاسم الإنجليزي")}
+            label={manager && kind === "users" ? t("Full Name (English)", "الاسم الكامل (بالإنجليزية)") : t("English name", "الاسم الإنجليزي")}
             value={edit.en}
             onChange={(v) => change("en", v)}
           />
           <Field
-            label={t("Arabic name", "الاسم العربي")}
+            label={manager && kind === "users" ? t("Full Name (Arabic)", "الاسم الكامل (بالعربية)") : t("Arabic name", "الاسم العربي")}
             value={edit.ar}
             onChange={(v) => change("ar", v)}
           />
@@ -454,7 +458,7 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
               <label>
                 {t("Account status", "حالة الحساب")}
                 <select
-                  disabled={edit.id === actor}
+                  disabled={edit.id === actor || manager}
                   value={edit.status}
                   onChange={(e) => change("status", e.target.value)}
                 >
@@ -480,7 +484,7 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
                 onChange={(v) => change("email", v)}
               />
               <Field
-                label={t("Phone", "الهاتف")}
+                label={manager ? t("Phone Number", "رقم الهاتف") : t("Phone", "الهاتف")}
                 readOnly
                 value={edit.phone}
                 required={!edit.email}
@@ -495,7 +499,7 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
               )}{" "}
               {edit.role.startsWith("store_") && (
                 <label>
-                  {t("Store", "الفرع")}
+                  {manager ? t("Store Branch", "فرع الموظف") : t("Store", "الفرع")}
                   <select
                     disabled={p.scope !== undefined || manager}
                     value={edit.store}
@@ -504,7 +508,7 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
                     {d.stores
                       .filter(
                         (s) =>
-                          s.active &&
+                          (s.active || (manager && s.id === Number(edit.store))) &&
                           (p.scope === undefined || s.id === p.scope),
                       )
                       .map((s) => (
@@ -515,6 +519,9 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
                   </select>
                 </label>
               )}
+              {manager && <p className="note text-sm">
+                {t("The Owner must change an employee’s branch or access. Email and phone are login contact details and cannot be edited here. Only permitted profile fields are saved; no transfer is simulated.", "يجب أن يغيّر المالك فرع الموظف أو صلاحياته. البريد والهاتف بيانات دخول ولا يمكن تعديلهما هنا. تُحفظ حقول الملف المسموحة فقط؛ لا تُحاكى أي عملية نقل.")}
+              </p>}
               <Field
                 label={t("Notes", "ملاحظات")}
                 required={false}

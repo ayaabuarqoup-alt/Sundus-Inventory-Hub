@@ -7,6 +7,8 @@ import { OwnerReports, OwnerActivity } from "./OwnerReports";
 import { OwnerManage } from "./OwnerManage";
 import type { OwnerProps } from "./OwnerUI";
 import { approvalMissing } from "./OrderPresentation";
+import { ManagerInventoryOverview } from "./ManagerInventoryOverview";
+import { showManagerOverview } from "./managerOverviewMetrics";
 export function BranchWorkspace(p: OwnerProps) {
   const owner = isOwner(p.state, p.actor),
     member = branchMember(p.state, p.actor),
@@ -112,6 +114,7 @@ export function BranchWorkspace(p: OwnerProps) {
           className="owner-content"
           key={`${scope ?? "all"}-${section}-${p.actor}`}
         >
+          {showManagerOverview(state, p.actor, section) && <ManagerInventoryOverview {...props}/>}
           {section === "inventory" && <OwnerInventory {...props} />}{" "}
           {section === "orders" && <OwnerOrders {...props} />}{" "}
           {section === "employees" &&
