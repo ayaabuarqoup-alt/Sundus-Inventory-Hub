@@ -12,6 +12,7 @@ import {
   type Reservation,
 } from "./data";
 import { Fresh, Summary, dateText, type T } from "./ui";
+import { mockDistances } from "./allocations";
 type Props = {
   draft: Draft;
   setDraft: (d: Draft) => void;
@@ -22,6 +23,7 @@ type Props = {
   scenario: string;
   onStock: () => void;
   onAnother: () => void;
+  onAllocate?: () => void;
   commit: () => { record?: Reservation; error?: string };
 };
 export function Reserve({
@@ -34,11 +36,28 @@ export function Reserve({
   scenario,
   onStock,
   onAnother,
+  onAllocate,
   commit,
 }: Props) {
-  const catalog=useCatalog();
-  const {products,stores,duration}=catalog;
-  const activeStores=useContext(CatalogContext).stores;
+  const catalog = useCatalog();
+  const { products, stores, duration } = catalog;
+  const activeStores = useContext(CatalogContext).stores;
+  const distances = mockDistances(draft.city ?? "");
+  const suggestion = distances
+    ? activeStores
+        .filter(
+          (s) =>
+            s.active &&
+            distances[s.id] !== undefined &&
+            inventory.some(
+              (i) =>
+                i.store === s.id &&
+                i.product === draft.product &&
+                validQuantity(draft.qty, i.available),
+            ),
+        )
+        .sort((a, b) => distances[a.id] - distances[b.id])[0]
+    : undefined;
   const [step, setStep] = useState<"edit" | "review" | "done">("edit");
   const [error, setError] = useState("");
   const [record, setRecord] = useState<Reservation>();
@@ -50,12 +69,20 @@ export function Reserve({
     setError("");
   };
   const validate = () => {
+    if (!draft.city?.trim()) return "city";
     if (!validQuantity(draft.qty, item.available)) return "quantity";
     if (!draft.name.trim() || !draft.contact.trim()) return "customer";
     return "";
   };
   const errors: Record<string, string> = {
-    inactive:t("This product, category or store is inactive. Choose an active option.","الصنف أو الفئة أو الفرع غير فعال. اختر خياراً فعالاً."),
+    city: t(
+      "Enter the customer's city or area manually.",
+      "أدخل مدينة أو منطقة الزبون يدوياً.",
+    ),
+    inactive: t(
+      "This product, category or store is inactive. Choose an active option.",
+      "الصنف أو الفئة أو الفرع غير فعال. اختر خياراً فعالاً.",
+    ),
     quantity: t(
       "Enter a positive whole quantity within current availability.",
       "أدخل كمية صحيحة موجبة ضمن المخزون المتوفر حالياً.",
@@ -95,7 +122,7 @@ export function Reserve({
                 "أُنشئ كمحجوز بانتظار تأكيد الزبون. افتح الحجوزات للحالة الحالية وإجراءات الطلب.",
               )}
             </p>
-            <Summary draft={record.draft} ar={ar} t={t} total={record.total}/>
+            <Summary draft={record.draft} ar={ar} t={t} total={record.total} />
             <div className="note stack" style={{ marginTop: 20 }}>
               <strong>
                 {t("Initial expiry", "الانتهاء الأولي")} ·{" "}
@@ -106,8 +133,8 @@ export function Reserve({
               </span>
               <span>
                 {t(
-                  `${(record.expires-record.created)/3600000} hours from creation, using the demo clock.`,
-                  `${(record.expires-record.created)/3600000} ساعة من الإنشاء، حسب الساعة التجريبية.`,
+                  `${(record.expires - record.created) / 3600000} hours from creation, using the demo clock.`,
+                  `${(record.expires - record.created) / 3600000} ساعة من الإنشاء، حسب الساعة التجريبية.`,
                 )}
               </span>
             </div>
@@ -171,13 +198,67 @@ export function Reserve({
                       change({ product: Number(e.target.value) })
                     }
                   >
-                    {products.filter(p=>p.active&&catalog.categories.some(c=>c.active&&c.name[0]===p.category[0])).map((p) => (
-                      <option value={p.id} key={p.id}>
-                        {p.name[ar ? 1 : 0]} · {p.sku}
-                      </option>
-                    ))}
+                    {products
+                      .filter(
+                        (p) =>
+                          p.active &&
+                          catalog.categories.some(
+                            (c) => c.active && c.name[0] === p.category[0],
+                          ),
+                      )
+                      .map((p) => (
+                        <option value={p.id} key={p.id}>
+                          {p.name[ar ? 1 : 0]} · {p.sku}
+                        </option>
+                      ))}
                   </select>
                 </label>
+                <label>
+                  {t(
+                    "Customer city / area · manual",
+                    "مدينة / منطقة الزبون · يدوي",
+                  )}
+                  <input
+                    required
+                    value={draft.city ?? ""}
+                    onChange={(e) => change({ city: e.target.value })}
+                  />
+                </label>
+                <div className="note">
+                  <strong>
+                    {t(
+                      "Mock distance suggestion · not real routing",
+                      "اقتراح مسافة تجريبي · ليس مساراً حقيقياً",
+                    )}
+                  </strong>
+                  <p>
+                    {suggestion
+                      ? `${t("Nearest eligible branch", "أقرب فرع مؤهل")}: ${suggestion.name[ar ? 1 : 0]} · ${distances![suggestion.id]} ${t("demo km", "كم تجريبي")}`
+                      : distances
+                        ? t(
+                            "No single branch can fulfill this quantity. Try a multi-branch order.",
+                            "لا يستطيع فرع واحد تلبية هذه الكمية. جرّب طلباً متعدد الفروع.",
+                          )
+                        : t(
+                            "Enter Ramallah, Nablus, Hebron or Bethlehem for mock distances. Other areas use manual branch selection.",
+                            "أدخل رام الله أو نابلس أو الخليل أو بيت لحم لمسافات تجريبية. المناطق الأخرى تستخدم اختيار الفرع يدوياً.",
+                          )}
+                  </p>
+                  <small>
+                    {t(
+                      "Suggestion only. Your selected branch is never changed automatically.",
+                      "اقتراح فقط. لا يتغير فرعك المحدد تلقائياً.",
+                    )}
+                  </small>
+                  {onAllocate && (
+                    <button type="button" onClick={onAllocate}>
+                      {t(
+                        "Use multi-branch allocation",
+                        "استخدام التوزيع متعدد الفروع",
+                      )}
+                    </button>
+                  )}
+                </div>
                 <label>
                   {t("Store", "الفرع")}
                   <select
@@ -185,7 +266,11 @@ export function Reserve({
                     onChange={(e) => change({ store: Number(e.target.value) })}
                   >
                     {stores.map((s, i) => (
-                      <option value={i} key={s[0]} disabled={!activeStores[i].active}>
+                      <option
+                        value={i}
+                        key={s[0]}
+                        disabled={!activeStores[i].active}
+                      >
                         {s[ar ? 1 : 0]}
                       </option>
                     ))}
@@ -362,7 +447,9 @@ export function Reserve({
         <div className="note row" style={{ background: "var(--cream)" }}>
           <Clock size={24} />
           <div>
-            <strong>{t(`Held for ${duration} hours`, `حجز لمدة ${duration} ساعات`)}</strong>
+            <strong>
+              {t(`Held for ${duration} hours`, `حجز لمدة ${duration} ساعات`)}
+            </strong>
             <p>
               {t(
                 "Expiry is calculated at creation using the demo clock. Confirm the order separately in reservations.",

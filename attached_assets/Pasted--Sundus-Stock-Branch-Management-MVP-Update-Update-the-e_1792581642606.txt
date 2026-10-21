@@ -1,0 +1,180 @@
+# Sundus Stock — Branch Management MVP Update
+
+Update the existing Sundus Stock application to support a clear multi-branch structure. This is an **existing frontend application**, so inspect the current project before making changes.
+
+## 1. Important Instructions
+
+- Keep the existing application, architecture, design, and working features.
+- Do not rebuild the application from scratch.
+- Do not remove, replace, or break existing functionality for the Owner, Online Lead, or Online Agent.
+- Reuse existing components and mock data where possible. Make the smallest reasonable changes.
+- This is a **frontend-only MVP using mock data**. Do not add a backend, database, real authentication, or real messaging integrations.
+- Avoid unnecessary complexity, excessive edge cases, and features outside the requirements below.
+
+## 2. Branch Structure
+
+The company has four branches:
+- Ramallah
+- Nablus
+- Hebron
+- Bethlehem
+
+Each branch must have its own:
+- Inventory and stock movements.
+- Orders and reservations.
+- Branch employees.
+- Branch-level reports and activity history.
+
+Products and categories are shared across the entire company, but stock quantities must be independent per branch.
+
+Changing stock in one branch must never change another branch's stock.
+
+## 3. Roles and Permissions
+
+### Owner
+- Has company-wide access to all four branches.
+- Can switch between branches and view an All Branches overview.
+- Can manage users and roles across the company, including creating and managing other Owners.
+- Must retain existing self-protection rules: cannot deactivate their own account or remove their own Owner role.
+- Can manage shared products, categories, settings, and company-wide reports.
+- Can view individual branch reports and compare branches.
+
+### Store Manager
+- Is restricted to their assigned branch.
+- Can manage their branch's operations and branch employees within the existing permission model.
+- Cannot switch to another branch or manage another branch's data.
+
+### Store Staff
+- Can access only their assigned branch and the actions permitted by their existing role.
+- Cannot manage users or change roles unless explicitly supported by existing permissions.
+
+### Online Lead
+- Remains part of one central online team serving all branches.
+- Retains existing team-wide reservation, order, monitoring, and agent-management features.
+- Can manage online agents within the existing permissions.
+- Does not manage branch inventory or branch employees.
+
+### Online Agent
+- Remains part of the central online team.
+- Can search product availability across all branches, including available and reserved quantities.
+- Can create and manage their own reservations within existing permissions.
+- Cannot edit branch stock or manage users.
+
+Preserve all existing role-specific features and valid workflow restrictions. Apply branch boundaries without unnecessarily changing the current behavior.
+
+## 4. Owner Navigation and Branch Workspace
+
+Organize navigation into two clear areas.
+
+**Company-wide area:**
+- Dashboard
+- Reports and branch comparison
+- Products and Categories
+- Global User Management
+- System Settings
+- Company Activity Log
+
+**Branch workspace:**
+- Inventory and Stock Movements
+- Orders and Reservations
+- Branch Employees
+- Branch Reports
+- Branch Activity Log
+
+The Owner can access both areas. Other roles see only the pages and data permitted by their permissions.
+
+Make the selected branch visible in the interface, especially in inventory, order, reservation, and employee-management screens. Avoid duplicating existing pages if they can be reused with branch-specific filtering.
+
+## 5. Central Online Team and Multi-Branch Orders
+
+Keep the online team centralized rather than creating a separate online team for each branch.
+
+When an agent creates an order or reservation:
+
+1. The agent searches products by name, SKU, or category.
+2. The agent enters the customer's city or area manually. Do not use GPS.
+3. The system checks available stock across the four branches.
+4. Recommend the nearest eligible branch using simple mock distance data. This is a suggestion only; the agent makes the final selection.
+5. If one branch cannot fulfill all requested quantities, allow the order to be distributed across multiple branches.
+6. Show which products and quantities are assigned to each branch and the preparation status of each branch's portion.
+
+Do not implement delivery, inter-branch transportation, or pickup logistics in this MVP. The scope is limited to assigning and tracking order portions across branches.
+
+If the combined stock across all branches is insufficient, clearly show the shortage. The agent can either modify the requested quantities or propose a partial order. **A partial order must not be confirmed until the customer explicitly agrees to the revised quantities.**
+
+Keep the original requested quantities and the customer-approved quantities distinguishable. Reserve only the quantities included in the confirmed order.
+
+Use mock data for the recommendation logic. Do not add live maps or routing integrations.
+
+## 6. Inventory and Reservations
+
+Preserve the existing stock and reservation functionality.
+
+- Stock movements include increases, decreases, and physical-count corrections.
+- Record the branch, quantity change, and reason using the existing activity/history patterns.
+- If a stock correction affects reservations, clearly show the affected reservations and allow the user to cancel or keep each affected reservation with a visible shortage warning.
+- Do not silently cancel reservations or release the same stock twice.
+- The default reservation expiry remains six hours.
+- Only unconfirmed reservations expire automatically.
+- Extending an eligible reservation adds exactly six hours and requires a reason.
+- Cancellation requires a reason.
+- Confirmed orders do not expire automatically.
+- Preserve existing valid order transitions: Reserved → Confirmed → Preparing → Sent, with Cancelled and Expired as separate terminal outcomes.
+
+For multi-branch orders, display an overall order status and the preparation status of each branch's portion. Keep this straightforward; do not introduce a complicated new workflow.
+
+## 7. Reports and Dashboard
+
+### Owner Dashboard
+Preserve existing dashboard functionality and show useful operational and commercial demo data, including revenue and employee performance where appropriate.
+
+### Company Reports
+Include:
+- Revenue and sales by branch.
+- Company totals and branch comparisons.
+- Stock levels and low-stock indicators.
+- Inventory movements and discrepancies.
+- Orders and reservations by status.
+- Employee and online-team performance where mock data is available.
+
+### Branch Reports
+Show only the selected branch's data.
+
+Use consistent mock data. Clearly label demo figures as demo data. Company totals must match branch-level figures, and multi-branch orders must not be counted multiple times in company totals. Do not count unconfirmed reservations as realized revenue.
+
+Preserve existing report filters and CSV export functionality where available.
+
+## 8. UI and Localization
+
+- Preserve the existing visual style and responsive layout.
+- Maintain Arabic and English support, including correct RTL/LTR behavior.
+- Keep branch navigation clear and simple.
+- Show clear loading, empty, error, and stock-shortage states where appropriate.
+- Reuse existing UI patterns instead of introducing unnecessary new design systems.
+
+## 9. Implementation and Verification
+
+Before editing:
+1. Inspect the existing project structure, role selector, Owner pages, Lead and Agent flows, inventory, reservations, reports, and mock-data/state management.
+2. Identify which features already exist and which changes are actually required.
+3. Implement branch organization by extending existing functionality rather than duplicating or replacing it.
+
+After editing:
+1. Run the available type checks, build, and tests.
+2. Verify that changing one branch's stock does not affect another branch.
+3. Verify that Store Managers cannot access other branches.
+4. Verify that the Owner can switch branches and compare company-wide results.
+5. Verify that Lead and Agent retain their existing functionality.
+6. Verify multi-branch order allocation, stock-shortage handling, and customer approval for partial orders.
+7. Verify that reports are consistent and that multi-branch orders are not double-counted.
+8. Check Arabic/English layouts and responsive behavior.
+
+Fix any regressions caused by the changes.
+
+At the end, provide a concise summary of:
+- What changed.
+- Which existing features were preserved.
+- Which checks and tests passed.
+- Any known limitations or incomplete requirements.
+
+**Priority: Correct core concepts, clear permissions, working existing features, and a simple MVP. Do not overengineer.**

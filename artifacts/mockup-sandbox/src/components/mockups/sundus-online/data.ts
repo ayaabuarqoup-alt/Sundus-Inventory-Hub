@@ -90,6 +90,7 @@ export const conversations = [
   { id: "IG-030", customer: "c3", channel: "Instagram" },
 ];
 export type Draft = {
+  city?: string;
   product: number;
   store: number;
   qty: string;
@@ -101,6 +102,8 @@ export type Draft = {
 export type Status =
   "Reserved" | "Confirmed" | "Preparing" | "Sent" | "Cancelled" | "Expired";
 export type Reservation = {
+  groupId?: string;
+  portionId?: string;
   id: string;
   draft: Draft;
   created: number;

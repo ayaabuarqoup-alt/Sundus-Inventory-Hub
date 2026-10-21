@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { useCatalog } from "./CatalogContext";
+import { OrderGroups } from "./OrderGroups";
+import type { OrderGroup } from "./allocations";
+import { uniqueOrderCount } from "./branches";
 import { isLead, memberActionNames, seedMembers, type Member } from "./members";
-import {
-  customers,
-  type Reservation,
-  type Status,
-} from "./data";
+import { customers, type Reservation, type Status } from "./data";
 import {
   actors,
   eligible,
@@ -25,7 +24,7 @@ export const statusNames: Record<Status, [string, string]> = {
   Expired: ["Expired", "منتهي"],
 };
 const actionNames: Record<Activity["action"], [string, string]> = {
-  owner:["Owner management","إدارة المالك"],
+  owner: ["Owner management", "إدارة المالك"],
   ...memberActionNames,
   created: ["Reservation created", "إنشاء الحجز"],
   confirmed: ["Reservation confirmed", "تأكيد الحجز"],
@@ -57,11 +56,18 @@ function History({
         .sort((a, b) => b.time - a.time)
         .map((e) => (
           <li key={e.id}>
-            <strong>{t(...(e.description??actionNames[e.action]))}</strong> · <bdi>{e.ref}</bdi>
+            <strong>{t(...(e.description ?? actionNames[e.action]))}</strong> ·{" "}
+            <bdi>{e.ref}</bdi>
             <small>
-              {e.actorName?.[ar?1:0] ?? userName(e.user, ar)} · {dateText(e.time, ar)}
+              {e.actorName?.[ar ? 1 : 0] ?? userName(e.user, ar)} ·{" "}
+              {dateText(e.time, ar)}
             </small>
-            {e.affectedName && <p>{t("Affected agent", "الموظف المعني")}: {e.affectedName[ar?1:0]}</p>}
+            {e.affectedName && (
+              <p>
+                {t("Affected agent", "الموظف المعني")}:{" "}
+                {e.affectedName[ar ? 1 : 0]}
+              </p>
+            )}
             {e.reason && (
               <p>
                 {t("Reason", "السبب")}:{" "}
@@ -72,7 +78,17 @@ function History({
                     )
                   : e.reason === "seed-cancellation"
                     ? t("Customer changed their plans.", "غيّر الزبون خطته.")
-                    : e.reason}
+                    : e.reason === "customer-approved-partial"
+                      ? t(
+                          "Customer explicitly approved partial quantities.",
+                          "وافق الزبون صراحةً على الكميات الجزئية.",
+                        )
+                      : e.reason === "customer-requested-full"
+                        ? t(
+                            "Full requested quantities allocated.",
+                            "تم توزيع الكميات المطلوبة كاملةً.",
+                          )
+                        : e.reason}
               </p>
             )}
           </li>
@@ -122,9 +138,16 @@ export function ActivityLog({
           {t("User", "المستخدم")}
           <select value={user} onChange={(e) => setUser(e.target.value)}>
             <option value="">{t("All users", "كل المستخدمين")}</option>
-            {[...new Set([...members.map((a) => a.id), ...entries.map(e=>e.user), "system"])].map((id) => (
+            {[
+              ...new Set([
+                ...members.map((a) => a.id),
+                ...entries.map((e) => e.user),
+                "system",
+              ]),
+            ].map((id) => (
               <option key={id} value={id}>
-                {members.find(m=>m.id===id)?.name[ar?1:0] ?? userName(id, ar)}
+                {members.find((m) => m.id === id)?.name[ar ? 1 : 0] ??
+                  userName(id, ar)}
               </option>
             ))}
           </select>
@@ -164,6 +187,7 @@ export function ActivityLog({
   );
 }
 type Props = {
+  groups?: OrderGroup[];
   members: Member[];
   records: Reservation[];
   entries: Activity[];
@@ -175,6 +199,7 @@ type Props = {
   run: (c: Command) => { error?: string };
 };
 export function Team({
+  groups,
   members,
   records,
   entries,
@@ -185,11 +210,12 @@ export function Team({
   offline,
   run,
 }: Props) {
-  const lead = isLead(members,actor);
-  const {products,stores}=useCatalog();
-  const current = members.find(m=>m.id===actor);
-  const teammates = members.filter(m=>m.team===current?.team);
-  const displayName = (id:string) => members.find(m=>m.id===id)?.name[ar?1:0] ?? userName(id,ar);
+  const lead = isLead(members, actor);
+  const { products, stores } = useCatalog();
+  const current = members.find((m) => m.id === actor);
+  const teammates = members.filter((m) => m.team === current?.team);
+  const displayName = (id: string) =>
+    members.find((m) => m.id === id)?.name[ar ? 1 : 0] ?? userName(id, ar);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [store, setStore] = useState("");
@@ -199,7 +225,11 @@ export function Team({
   const [selected, setSelected] = useState("");
   const [reason, setReason] = useState("");
   const [feedback, setFeedback] = useState("");
-  const visible = records.filter((r) => (lead && teammates.some(m=>m.id===r.actorId)) || r.actorId === actor);
+  const visible = records.filter(
+    (r) =>
+      (lead && teammates.some((m) => m.id === r.actorId)) ||
+      r.actorId === actor,
+  );
   const alert = (r: Reservation) =>
     r.status === "Reserved" && r.expires - now <= HOUR
       ? "expiry"
@@ -224,7 +254,7 @@ export function Team({
       (!agent || r.actorId === agent) &&
       (!date || localDay(r.created) === date) &&
       (!urgency || alert(r) === urgency) &&
-      `${r.id} ${r.draft.name} ${customerName(r)} ${products[r.draft.product].name.join(" ")} ${products[r.draft.product].sku}`
+      `${r.id} ${r.groupId ?? ""} ${r.draft.name} ${customerName(r)} ${products[r.draft.product].name.join(" ")} ${products[r.draft.product].sku}`
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
@@ -238,7 +268,16 @@ export function Team({
   };
   const act = (action: Exclude<Action, "created" | "expired">) => {
     if (!detail) return;
-    if(action==="cancelled"&&!window.confirm(t("Cancel this reservation? Reserved stock will be released once.","إلغاء هذا الحجز؟ تُحرر الكمية المحجوزة مرة واحدة.")))return;
+    if (
+      action === "cancelled" &&
+      !window.confirm(
+        t(
+          "Cancel this reservation? Reserved stock will be released once.",
+          "إلغاء هذا الحجز؟ تُحرر الكمية المحجوزة مرة واحدة.",
+        ),
+      )
+    )
+      return;
     const result = run({ kind: "act", actor, id: detail.id, action, reason });
     setFeedback(
       result.error === "reason"
@@ -373,6 +412,17 @@ export function Team({
       <p>
         {filtered.length} {t("reservations", "حجز")}
       </p>
+      <p>
+        {uniqueOrderCount(filtered)} {t("unique orders", "طلبات فريدة")}
+      </p>
+      <OrderGroups
+        records={visible.filter(
+          (r) => r.groupId && filtered.some((f) => f.groupId === r.groupId),
+        )}
+        groups={groups}
+        ar={ar}
+        t={t}
+      />
       <div className="reservation-list">
         {[...filtered].reverse().map((r) => (
           <article key={r.id} className="reservation-row">
@@ -431,6 +481,15 @@ export function Team({
               {t("Close details", "إغلاق التفاصيل")}
             </button>
           </div>
+          {detail.groupId && (
+            <p className="note">
+              {t("Company order", "طلب الشركة")}: <bdi>{detail.groupId}</bdi> ·{" "}
+              {t(
+                "Actions below affect this reservation line only. Other branch portions are unchanged.",
+                "الإجراءات أدناه تخص سطر الحجز هذا فقط. لا تتغير أجزاء الفروع الأخرى.",
+              )}
+            </p>
+          )}
           <div className="progress-path">
             {(["Reserved", "Confirmed", "Preparing", "Sent"] as Status[]).map(
               (s) => (

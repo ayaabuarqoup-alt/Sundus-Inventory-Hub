@@ -56,3 +56,15 @@ Owners may change the default reservation duration for future reservations only;
 **Why:** The Owner settings requirement explicitly separates configurable initial duration from established extension rules.
 
 **How to apply:** Keep duration changes prospective and record old/new settings in activity history. Financial and employee metrics remain clearly labeled demo data.
+
+Branch MVP: products/categories are company-wide; inventory, operations, employees and history are branch-specific. The online team stays centralized. Managers and staff cannot switch outside their assigned branch.
+
+**Why:** The branch brief requires four independent branches without separate online teams or duplicated applications.
+
+**How to apply:** Enforce scope in mutations as well as navigation; preserve Owner company-wide access and existing role restrictions.
+
+Multi-branch orders retain original requested quantities separately from customer-approved quantities. Partial orders require explicit customer agreement before reserving revised quantities. Recommendations use manual city entry and fictional distances only.
+
+**Why:** The user forbids silent partial confirmation and excludes GPS, delivery and inter-branch transport from this MVP.
+
+**How to apply:** Validate allocations together, reserve only approved amounts, count company orders uniquely, and recognize demo revenue only for sent portions.

@@ -2,20 +2,349 @@ import { useState } from "react";
 import { ownerData, heldStatus } from "./ownerLogic";
 import { eligible, inventoryFor, type Action } from "./workflow";
 import { statusNames } from "./Team";
-import { Table, Empty, Field, ReviewDialog, Timestamp, memberName, type OwnerProps } from "./OwnerUI";
+import {
+  Table,
+  Empty,
+  Field,
+  ReviewDialog,
+  Timestamp,
+  memberName,
+  type OwnerProps,
+} from "./OwnerUI";
 import { OwnerHistory } from "./OwnerReports";
-export function OwnerOrders(p:OwnerProps){
- const {state,ar,t,actor,now,run,offline}=p,d=ownerData(state);
- const [search,setSearch]=useState(""),[store,setStore]=useState(""),[status,setStatus]=useState(""),[user,setUser]=useState(""),[from,setFrom]=useState(""),[to,setTo]=useState(""),[selected,setSelected]=useState("");
- const [action,setAction]=useState<Exclude<Action,"created"|"expired">|null>(null),[reason,setReason]=useState("");
- const rows=state.records.filter(r=>(!store||r.draft.store===Number(store)-1)&&(!status||r.status===status)&&(!user||r.actorId===user)&&(!from||r.created>=new Date(from).getTime())&&(!to||r.created<new Date(to).getTime()+86400000)&&`${r.id} ${r.draft.name} ${r.draft.contact} ${d.products[r.draft.product].name.join(" ")}`.toLowerCase().includes(search.toLowerCase()));
- const detail=state.records.find(r=>r.id===selected);
- const actions:Record<Exclude<Action,"created"|"expired">,[string,string]>={confirmed:["Confirm order","تأكيد الطلب"],preparing:["Start preparing","بدء التجهيز"],sent:["Mark sent","تسجيل الإرسال"],extended:["Extend exactly +6h","تمديد ٦ ساعات بالضبط"],cancelled:["Cancel reservation","إلغاء الحجز"]};
- const stock=detail?inventoryFor(state).find(i=>i.product===detail.draft.product&&i.store===detail.draft.store):undefined;
- return <section className="card"><div className="eyebrow">{t("COMPANY-WIDE WORKFLOW","سير العمل على مستوى الشركة")}</div><h2>{t("Orders & Reservations","الطلبات والحجوزات")}</h2><p className="note">{t("Reserved → Confirmed → Preparing → Sent. Only Reserved auto-expires. Cancellation requires a reason; every change is logged.","محجوز ← مؤكد ← قيد التجهيز ← أُرسل. المحجوز فقط ينتهي تلقائياً. الإلغاء يتطلب سبباً؛ تُسجل كل التغييرات.")}</p>
- <div className="reservation-filters"><Field label={t("Customer, identifier or product","الزبون، المرجع أو الصنف")} required={false} value={search} onChange={setSearch}/><label>{t("Store","الفرع")}<select value={store} onChange={e=>setStore(e.target.value)}><option value="">{t("All stores","كل الفروع")}</option>{d.stores.map(s=><option key={s.id} value={s.id+1}>{s.name[ar?1:0]}</option>)}</select></label><label>{t("Status","الحالة")}<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">{t("All statuses","كل الحالات")}</option>{Object.entries(statusNames).map(([s,n])=><option key={s} value={s}>{t(...n)}</option>)}</select></label><label>{t("Employee","الموظف")}<select value={user} onChange={e=>setUser(e.target.value)}><option value="">{t("All employees","كل الموظفين")}</option>{state.members?.map(m=><option key={m.id} value={m.id}>{m.name[ar?1:0]}</option>)}</select></label><Field label={t("Created from","أُنشئ من")} type="date" required={false} value={from} onChange={setFrom}/><Field label={t("Created through","أُنشئ حتى")} type="date" required={false} value={to} onChange={setTo}/><button onClick={()=>{setSearch("");setStore("");setStatus("");setUser("");setFrom("");setTo("")}}>{t("Reset filters","إعادة ضبط المرشحات")}</button></div>
- <Table headers={[t("Reference / customer","المرجع / الزبون"),t("Product / store","الصنف / الفرع"),t("Quantity","الكمية"),t("Status","الحالة"),t("Employee","الموظف"),t("Details","التفاصيل")]}>{rows.slice().reverse().map(r=><tr key={r.id}><td><bdi>{r.id}</bdi><small>{r.draft.name}</small></td><td>{d.products[r.draft.product].name[ar?1:0]}<small>{d.stores[r.draft.store].name[ar?1:0]}</small></td><td>{r.draft.qty}</td><td><span className={`status-badge status-${r.status}`}>{t(...statusNames[r.status])}</span></td><td>{memberName(state.members,r.actorId,ar)}</td><td><button onClick={()=>setSelected(r.id)}>{t("View details","عرض التفاصيل")}</button></td></tr>)}</Table>{!rows.length&&<Empty t={t}/>}
- {detail&&<section className="card sage"><div className="row between"><h3><bdi>{detail.id}</bdi></h3><button onClick={()=>setSelected("")}>{t("Close details","إغلاق التفاصيل")}</button></div><div className="progress-path">{Object.entries(statusNames).slice(0,4).map(([s,n])=><span key={s} className={detail.status===s?"current":""}>{t(...n)}</span>)}</div><p>{d.products[detail.draft.product].name[ar?1:0]} · {detail.draft.qty} {t("units","قطعة")} · {d.stores[detail.draft.store].name[ar?1:0]}</p><p>{detail.draft.name} · {detail.draft.contact} · {detail.draft.conversation}</p><p>{t("Created","أُنشئ")}: <Timestamp time={detail.created} ar={ar}/> · {t("Reservation expiry","انتهاء الحجز")}: <Timestamp time={detail.expires} ar={ar}/></p><p>{t("Status / responsible employee","الحالة / الموظف المسؤول")}: {t(...statusNames[detail.status])} · {memberName(state.members,detail.actorId,ar)}</p><p>{t("Demo order value (not revenue until sent)","قيمة الطلب التجريبية (ليست إيراداً حتى الإرسال)")}: {detail.total.toLocaleString()} ILS</p>{stock&&stock.available<0&&heldStatus(detail.status)&&<p className="note warning">{t("Physical stock does not cover reserved demand. Shortage","المخزون الفعلي لا يغطي الطلب المحجوز. العجز")}: {-stock.available}</p>}<div className="row">{Object.entries(actions).map(([key,n])=><button key={key} disabled={offline||!eligible(detail,key as Action,now)} onClick={()=>{setAction(key as typeof action);setReason("")}}>{t(...n)}</button>)}</div><h3>{t("Record history","سجل العملية")}</h3><OwnerHistory {...p} entries={state.activities.filter(e=>e.ref===detail.id)}/></section>}
- {detail&&action&&<ReviewDialog title={t(...actions[action])} t={t} offline={offline} onClose={()=>setAction(null)} onSave={()=>run({kind:"act",actor,id:detail.id,action,reason}).error} review={<><bdi>{detail.id}</bdi><p>{t(...statusNames[detail.status])} · {t(...actions[action])}</p><p>{reason}</p>{action==="extended"&&<p>{t("New expiry","الانتهاء الجديد")}: <Timestamp time={detail.expires+21600000} ar={ar}/></p>}{action==="cancelled"&&<p className="note warning">{t("Cancellation is terminal and releases the reserved quantity once.","الإلغاء نهائي ويحرر الكمية المحجوزة مرة واحدة.")}</p>}</>}><p>{t("Review this management action before applying it.","راجع إجراء الإدارة قبل تطبيقه.")}</p><Field label={t("Reason (required for cancellation or extension)","السبب (مطلوب للإلغاء أو التمديد)")} value={reason} required={action==="cancelled"||action==="extended"} onChange={setReason}/></ReviewDialog>}
- </section>
+import { OrderGroups } from "./OrderGroups";
+import { uniqueOrderCount } from "./branches";
+export function OwnerOrders(p: OwnerProps) {
+  const { state, ar, t, actor, now, run, offline } = p,
+    d = ownerData(state);
+  const [search, setSearch] = useState(""),
+    [store, setStore] = useState(
+      p.scope === undefined ? "" : String(p.scope + 1),
+    ),
+    [status, setStatus] = useState(""),
+    [user, setUser] = useState(""),
+    [from, setFrom] = useState(""),
+    [to, setTo] = useState(""),
+    [selected, setSelected] = useState("");
+  const [action, setAction] = useState<Exclude<
+      Action,
+      "created" | "expired"
+    > | null>(null),
+    [reason, setReason] = useState("");
+  const rows = state.records.filter(
+    (r) =>
+      (!store || r.draft.store === Number(store) - 1) &&
+      (!status || r.status === status) &&
+      (!user || r.actorId === user) &&
+      (!from || r.created >= new Date(from).getTime()) &&
+      (!to || r.created < new Date(to).getTime() + 86400000) &&
+      `${r.id} ${r.groupId ?? ""} ${r.draft.name} ${r.draft.contact} ${d.products[r.draft.product].name.join(" ")}`
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+  );
+  const detail = state.records.find((r) => r.id === selected);
+  const actions: Record<
+    Exclude<Action, "created" | "expired">,
+    [string, string]
+  > = {
+    confirmed: ["Confirm order", "تأكيد الطلب"],
+    preparing: ["Start preparing", "بدء التجهيز"],
+    sent: ["Mark sent", "تسجيل الإرسال"],
+    extended: ["Extend exactly +6h", "تمديد ٦ ساعات بالضبط"],
+    cancelled: ["Cancel reservation", "إلغاء الحجز"],
+  };
+  const stock = detail
+    ? inventoryFor(state).find(
+        (i) =>
+          i.product === detail.draft.product && i.store === detail.draft.store,
+      )
+    : undefined;
+  return (
+    <section className="card">
+      <div className="eyebrow">
+        {p.scope === undefined
+          ? t("COMPANY-WIDE WORKFLOW", "سير العمل على مستوى الشركة")
+          : t("BRANCH WORKFLOW", "سير عمل الفرع")}
+      </div>
+      <h2>{t("Orders & Reservations", "الطلبات والحجوزات")}</h2>
+      <p className="note">
+        {t(
+          "Reserved → Confirmed → Preparing → Sent. Only Reserved auto-expires. Cancellation requires a reason; every change is logged.",
+          "محجوز ← مؤكد ← قيد التجهيز ← أُرسل. المحجوز فقط ينتهي تلقائياً. الإلغاء يتطلب سبباً؛ تُسجل كل التغييرات.",
+        )}
+      </p>
+      <div className="reservation-filters">
+        <Field
+          label={t(
+            "Customer, identifier or product",
+            "الزبون، المرجع أو الصنف",
+          )}
+          required={false}
+          value={search}
+          onChange={setSearch}
+        />
+        <label>
+          {t("Store", "الفرع")}
+          <select
+            disabled={p.scope !== undefined}
+            value={store}
+            onChange={(e) => setStore(e.target.value)}
+          >
+            <option value="">{t("All stores", "كل الفروع")}</option>
+            {d.stores.map((s) => (
+              <option key={s.id} value={s.id + 1}>
+                {s.name[ar ? 1 : 0]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Status", "الحالة")}
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">{t("All statuses", "كل الحالات")}</option>
+            {Object.entries(statusNames).map(([s, n]) => (
+              <option key={s} value={s}>
+                {t(...n)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Employee", "الموظف")}
+          <select value={user} onChange={(e) => setUser(e.target.value)}>
+            <option value="">{t("All employees", "كل الموظفين")}</option>
+            {state.members?.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name[ar ? 1 : 0]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Field
+          label={t("Created from", "أُنشئ من")}
+          type="date"
+          required={false}
+          value={from}
+          onChange={setFrom}
+        />
+        <Field
+          label={t("Created through", "أُنشئ حتى")}
+          type="date"
+          required={false}
+          value={to}
+          onChange={setTo}
+        />
+        <button
+          onClick={() => {
+            setSearch("");
+            setStore(p.scope === undefined ? "" : String(p.scope + 1));
+            setStatus("");
+            setUser("");
+            setFrom("");
+            setTo("");
+          }}
+        >
+          {t("Reset filters", "إعادة ضبط المرشحات")}
+        </button>
+      </div>
+      <p>
+        {uniqueOrderCount(rows)} {t("unique orders", "طلبات فريدة")} ·{" "}
+        {rows.length} {t("reservation lines", "أسطر حجز")}
+      </p>
+      <OrderGroups
+        records={rows}
+        groups={state.groups}
+        scope={p.scope}
+        t={t}
+        ar={ar}
+      />
+      <Table
+        headers={[
+          t("Reference / customer", "المرجع / الزبون"),
+          t("Product / store", "الصنف / الفرع"),
+          t("Quantity", "الكمية"),
+          t("Status", "الحالة"),
+          t("Employee", "الموظف"),
+          t("Details", "التفاصيل"),
+        ]}
+      >
+        {rows
+          .slice()
+          .reverse()
+          .map((r) => (
+            <tr key={r.id}>
+              <td>
+                <bdi>{r.id}</bdi>
+                <small>{r.draft.name}</small>
+              </td>
+              <td>
+                {d.products[r.draft.product].name[ar ? 1 : 0]}
+                <small>{d.stores[r.draft.store].name[ar ? 1 : 0]}</small>
+              </td>
+              <td>{r.draft.qty}</td>
+              <td>
+                <span className={`status-badge status-${r.status}`}>
+                  {t(...statusNames[r.status])}
+                </span>
+              </td>
+              <td>{memberName(state.members, r.actorId, ar)}</td>
+              <td>
+                <button onClick={() => setSelected(r.id)}>
+                  {t("View details", "عرض التفاصيل")}
+                </button>
+              </td>
+            </tr>
+          ))}
+      </Table>
+      {!rows.length && <Empty t={t} />}
+      {detail && (
+        <section className="card sage">
+          {detail.groupId && (
+            <p className="note">
+              {t("Company order", "طلب الشركة")}: <bdi>{detail.groupId}</bdi> ·{" "}
+              {t(
+                "Actions below affect this reservation line only, not other products or branches.",
+                "الإجراءات أدناه تخص سطر الحجز هذا فقط، وليس الأصناف أو الفروع الأخرى.",
+              )}
+            </p>
+          )}
+          <div className="row between">
+            <h3>
+              <bdi>{detail.id}</bdi>
+            </h3>
+            <button onClick={() => setSelected("")}>
+              {t("Close details", "إغلاق التفاصيل")}
+            </button>
+          </div>
+          <div className="progress-path">
+            {Object.entries(statusNames)
+              .slice(0, 4)
+              .map(([s, n]) => (
+                <span key={s} className={detail.status === s ? "current" : ""}>
+                  {t(...n)}
+                </span>
+              ))}
+          </div>
+          <p>
+            {d.products[detail.draft.product].name[ar ? 1 : 0]} ·{" "}
+            {detail.draft.qty} {t("units", "قطعة")} ·{" "}
+            {d.stores[detail.draft.store].name[ar ? 1 : 0]}
+          </p>
+          <p>
+            {detail.draft.name} · {detail.draft.contact} ·{" "}
+            {detail.draft.conversation}
+          </p>
+          <p>
+            {t("Customer city / area", "مدينة / منطقة الزبون")}:{" "}
+            {detail.draft.city ??
+              t(
+                "Not recorded in this historical demo record",
+                "غير مسجلة في هذا السجل التجريبي التاريخي",
+              )}
+          </p>
+          <p>
+            {t("Created", "أُنشئ")}: <Timestamp time={detail.created} ar={ar} />{" "}
+            · {t("Reservation expiry", "انتهاء الحجز")}:{" "}
+            <Timestamp time={detail.expires} ar={ar} />
+          </p>
+          <p>
+            {t("Status / responsible employee", "الحالة / الموظف المسؤول")}:{" "}
+            {t(...statusNames[detail.status])} ·{" "}
+            {memberName(state.members, detail.actorId, ar)}
+          </p>
+          <p>
+            {t(
+              "Demo order value (not revenue until sent)",
+              "قيمة الطلب التجريبية (ليست إيراداً حتى الإرسال)",
+            )}
+            : {detail.total.toLocaleString()} ILS
+          </p>
+          {stock && stock.available < 0 && heldStatus(detail.status) && (
+            <p className="note warning">
+              {t(
+                "Physical stock does not cover reserved demand. Shortage",
+                "المخزون الفعلي لا يغطي الطلب المحجوز. العجز",
+              )}
+              : {-stock.available}
+            </p>
+          )}
+          <div className="row">
+            {Object.entries(actions).map(([key, n]) => (
+              <button
+                key={key}
+                disabled={
+                  offline ||
+                  !eligible(detail, key as Action, now) ||
+                  (state.members?.find((m) => m.id === actor)?.role ===
+                    "store_staff" &&
+                    !["preparing", "sent", "cancelled"].includes(key))
+                }
+                onClick={() => {
+                  setAction(key as typeof action);
+                  setReason("");
+                }}
+              >
+                {t(...n)}
+              </button>
+            ))}
+          </div>
+          <h3>{t("Record history", "سجل العملية")}</h3>
+          <OwnerHistory
+            {...p}
+            entries={state.activities.filter((e) => e.ref === detail.id)}
+          />
+        </section>
+      )}
+      {detail && action && (
+        <ReviewDialog
+          title={t(...actions[action])}
+          t={t}
+          offline={offline}
+          onClose={() => setAction(null)}
+          onSave={() =>
+            run({ kind: "act", actor, id: detail.id, action, reason }).error
+          }
+          review={
+            <>
+              <bdi>{detail.id}</bdi>
+              <p>
+                {t(...statusNames[detail.status])} · {t(...actions[action])}
+              </p>
+              <p>{reason}</p>
+              {action === "extended" && (
+                <p>
+                  {t("New expiry", "الانتهاء الجديد")}:{" "}
+                  <Timestamp time={detail.expires + 21600000} ar={ar} />
+                </p>
+              )}
+              {action === "cancelled" && (
+                <p className="note warning">
+                  {t(
+                    "Cancellation is terminal and releases the reserved quantity once.",
+                    "الإلغاء نهائي ويحرر الكمية المحجوزة مرة واحدة.",
+                  )}
+                </p>
+              )}
+            </>
+          }
+        >
+          <p>
+            {t(
+              "Review this management action before applying it.",
+              "راجع إجراء الإدارة قبل تطبيقه.",
+            )}
+          </p>
+          <Field
+            label={t(
+              "Reason (required for cancellation or extension)",
+              "السبب (مطلوب للإلغاء أو التمديد)",
+            )}
+            value={reason}
+            required={action === "cancelled" || action === "extended"}
+            onChange={setReason}
+          />
+        </ReviewDialog>
+      )}
+    </section>
+  );
 }

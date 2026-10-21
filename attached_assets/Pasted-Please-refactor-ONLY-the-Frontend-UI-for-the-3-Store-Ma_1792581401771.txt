@@ -1,0 +1,24 @@
+Please refactor ONLY the Frontend/UI for the 3 Store Manager pages to make them modern, clean, mobile-responsive, and extremely easy to train in one shift. 
+
+CRITICAL CONSTRAINT: Do not change any backend APIs, backend logic, table schemas, or existing variable names (such as store_id, item_id, reservation_id, etc.) to avoid breaking my teammates' work on other pages. Focus strictly on HTML/CSS (Tailwind) and local state/UI event updates.
+
+Here are the specific UI/UX enhancements required for each page:
+
+1. Page 1: Inventory & Stock Management (جرد وتحديث المخزون)
+- Category Tabs: Group the product list into clear top-row navigation tabs (e.g., Furniture, Lighting, Rugs, Decor) to make the list shorter and scannable.
+- Quick Stepper Buttons: Replace the small input fields with big, thumb-friendly buttons: a bold green (+) button and a bold red (-) button for quick mobile stock adjustments.
+- Instant Auto-Save (Debounce): Implement a frontend debounce mechanism on the quantity change event (onChange) so it saves each item's stock individually. Remove the global "Save" button at the bottom of the page to prevent data loss on unreliable store Wi-Fi.
+
+2. Page 2: Reservations & Fulfillments (التجهيز والحجوزات)
+- Status Tabs: Instead of a single vertical list, split the screen into 3 modern top tabs based on reservation status:
+  * "New/To Prepare" (Orange badge)
+  * "Prepared/Awaiting Shipment" (Blue badge)
+  * "Completed/Delivered" (Green badge)
+- Modern Card Design: Reformat each reservation item into a clean card layout. Make the item name bold and dark, and add a small relevant category icon next to it for quick visual recognition.
+
+3. Page 3: Staff Directory (إدارة فريق العمل بالفروع)
+- Actionable User Cards: Replace the dry data table with a modern user card grid layout.
+- Profile Avatars: Each card must feature a clean user avatar, the staff member's full name in a bold font, and their specific role (e.g., Store Manager, Store Staff) highlighted underneath.
+- Icon Actions: Replace the text-based "Edit" and "Delete" links with clean, modern UI icons (e.g., a pencil icon for editing, and a trash can icon for deleting) to optimize screen space on mobile viewports.
+
+Apply Tailwind CSS throughout to ensure the design looks professional and feels like a modern native delivery app.
