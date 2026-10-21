@@ -59,5 +59,5 @@ it("renders Step 2 exactly once after the Step 1 modules, outside the older tabs
   const source=readFileSync("src/workspace/ManagerInventoryOverview.tsx","utf8");
   expect(source.match(/<ManagerIncomingOrders /g)).toHaveLength(1);
   expect(source.indexOf("<ManagerIncomingOrders ")).toBeGreaterThan(source.indexOf("<ManagerExchangeDrafts "));
-  expect(source.indexOf("<ManagerIncomingOrders ")).toBeLessThan(source.indexOf("<ManagerTabs "));
+  expect(source.indexOf("<ManagerIncomingOrders ")).toBeLessThan(source.indexOf("<ManagerFinalStocktake "));
 });

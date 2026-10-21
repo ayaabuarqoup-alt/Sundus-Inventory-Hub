@@ -7,6 +7,7 @@ export const modules: ModuleMap = {
   "./components/mockups/sundus/Guide.tsx": () => import("../components/mockups/sundus/Guide.tsx"),
   "./components/mockups/sundus/Invitation.tsx": () => import("../components/mockups/sundus/Invitation.tsx"),
   "./components/mockups/sundus/Login.tsx": () => import("../components/mockups/sundus/Login.tsx"),
+  "./components/mockups/sundus/ManagerFinalPanels.tsx": () => import("../components/mockups/sundus/ManagerFinalPanels.tsx"),
   "./components/mockups/sundus/ManagerOrderActions.tsx": () => import("../components/mockups/sundus/ManagerOrderActions.tsx"),
   "./components/mockups/sundus/ManagerOverview.tsx": () => import("../components/mockups/sundus/ManagerOverview.tsx"),
   "./components/mockups/sundus/ManagerStepOne.tsx": () => import("../components/mockups/sundus/ManagerStepOne.tsx"),
