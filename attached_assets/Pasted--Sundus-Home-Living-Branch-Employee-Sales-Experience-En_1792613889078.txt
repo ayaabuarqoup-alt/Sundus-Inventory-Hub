@@ -1,0 +1,177 @@
+# Sundus Home & Living — Branch Employee Sales Experience Enhancement
+
+Enhance the existing branch employee interface in the Sundus Home & Living application. Focus on three areas: in-store sales, daily sales tracking, and product grid presentation.
+
+## Business Context
+
+Sundus is one retail business with four physical branches.
+
+Branch employees have two distinct sales-related responsibilities:
+1. Sell products directly to walk-in customers inside their physical branch and record each transaction.
+2. Prepare online orders reserved by the online sales team.
+
+These workflows MUST remain separate in the user interface and in their transaction records, while sharing a consistent and accurate inventory system.
+
+## 1. Create a Dedicated In-Store Sales Page
+
+Add a dedicated In-Store Sales page or section for recording purchases made by walk-in customers.
+
+This is NOT the online order preparation page.
+
+The employee must be able to:
+- Browse the products available at their assigned branch.
+- Search and filter products.
+- Click a product to open its detailed information.
+- Select the quantity to sell.
+- Add multiple products to one shopping cart.
+- Increase or decrease quantities and remove products from the cart.
+- See the unit price, line total, and order total update automatically.
+- Review the cart before confirming the sale.
+- Confirm the transaction explicitly.
+- Receive a clear success or failure message.
+- Start a new sale after completing the previous transaction.
+
+One customer visit should normally produce one independent sales transaction containing all products purchased during that visit.
+
+Do not require the employee to enter the walk-in customer's name, phone number, or other personal details for a standard in-store sale unless the existing business rules explicitly require them.
+
+## 2. Product Grid and Product Details
+
+Redesign the product listing as a responsive grid showing multiple product cards per row.
+
+Requirements:
+- Show multiple products per row on desktop and suitable grid layouts on tablets and mobile devices.
+- Use consistent card dimensions and image ratios.
+- Display product image when available, product name, price, product code, and branch stock availability.
+- Keep product search and category filters easily accessible.
+- Make the entire product card or a clear action area clickable.
+- Open a product details page, drawer, or modal when a product is selected.
+- Show the product description, available attributes, selling price, branch inventory, and other information supported by the existing data.
+- Provide a clear Add to Cart action from the product details interface.
+- Make stock availability and validation messages easy to understand.
+- Preserve the existing Sundus branding, olive-green and beige palette, and Arabic RTL and English support.
+- Avoid overcrowded cards and excessive navigation.
+
+Use the real product catalog and existing database. Do not invent product information, prices, images, or stock quantities.
+
+## 3. Cart and Sales Calculation
+
+The cart must support multiple products in a single transaction.
+
+For every cart item, display:
+- Product name and code.
+- Unit selling price.
+- Quantity.
+- Line subtotal.
+
+Calculate the cart total automatically using the actual selling prices stored in the system.
+
+Validate quantities against the current sellable inventory for the employee's branch. Account for stock already reserved for online orders where applicable.
+
+Before confirming the sale, display a clear summary of the products, quantities, and total amount.
+
+Do not finalize a sale merely because a product was clicked or added to the cart. Require an explicit confirmation.
+
+## 4. Complete the Sale and Update Inventory
+
+When the employee confirms a sale:
+- Save one distinct sales transaction.
+- Save all items and quantities belonging to that transaction.
+- Record the branch, employee, timestamp, unit prices, and transaction total.
+- Deduct the sold quantities from the correct branch inventory exactly once.
+- Update daily sales statistics.
+- Add the transaction to the sales history.
+- Display a clear confirmation and a transaction reference.
+
+Use the existing sales and inventory data models and APIs where possible. Do not create a duplicate sales system if one already exists.
+
+Use appropriate database transactions and safe handling of concurrent sales. Prevent duplicate transactions caused by repeated clicks, network retries, or repeated requests.
+
+Never allow the same physical stock to be sold twice. Respect existing online reservations and other inventory commitments.
+
+If the sale fails, do not leave the inventory and sales records in an inconsistent state. Show an understandable error and allow the employee to recover safely.
+
+## 5. Daily Sales Dashboard
+
+Add a clear daily sales summary for the employee's assigned branch.
+
+Display:
+- Total sales value for the current business day.
+- Number of completed in-store sales transactions.
+- Total quantity of products sold.
+- A chronological list of today's sales.
+- The time and reference number of each transaction.
+- The number of products and transaction total.
+- Access to the full details of an individual sale.
+
+Update these metrics after a successful sale without requiring the employee to refresh the page manually.
+
+Clearly distinguish gross sales, refunds, cancellations, and net sales. Define the calculations consistently with the existing sales and returns logic.
+
+Use the branch's configured business timezone and opening/closing rules if available. Otherwise, use the existing application convention and document the limitation.
+
+The employee should only see sales information permitted for their assigned branch.
+
+Do not display fabricated analytics or hardcoded transactions.
+
+## 6. Daily Sales History and Tracking
+
+Provide a dedicated sales history view or a clearly accessible history section.
+
+Requirements:
+- List transactions in chronological order, newest first.
+- Allow employees to open a transaction and inspect its products, quantities, prices, and total.
+- Provide date filtering if appropriate to the existing architecture.
+- Clearly label transaction status.
+- Keep completed sales distinct from cancelled or refunded transactions.
+- Preserve the audit history.
+- Do not allow employees to silently edit or delete completed sales.
+- Implement any correction or refund workflow using the existing authorization rules.
+
+The history must reflect persisted transactions, not just the browser's current state.
+
+## 7. Keep Online Orders Completely Separate
+
+Preserve the existing online order preparation page and its workflow.
+
+Online orders are created or reserved by the online sales team. Branch employees prepare the orders assigned to their branch.
+
+Requirements:
+- Keep online orders in their own page and workflow.
+- Do not mix online orders into the walk-in sales cart or count them as new in-store sales.
+- Do not require customer personal details to be displayed in the branch preparation interface.
+- Continue showing the order's products, quantities, preparation instructions, and current status.
+- Allow the employee to confirm preparation and record actual handover using the existing order lifecycle.
+- Coordinate inventory changes with the current reservation and fulfillment logic.
+- Prevent duplicate stock deductions during reservation, preparation, dispatch, and completion.
+
+In-store sales and online orders must remain separate transaction types while using the same authoritative branch inventory.
+
+## 8. Security, Reliability, and Existing Architecture
+
+Before implementation, inspect the current frontend, backend, database schema, product model, inventory model, sales records, and online reservation workflow.
+
+- Reuse existing tables, endpoints, components, and authentication.
+- Enforce branch-level authorization on the backend.
+- Never trust client-provided prices, totals, branch IDs, or available stock as authoritative.
+- Calculate totals and validate sellable inventory on the server.
+- Handle concurrent inventory changes safely.
+- Prevent duplicate transaction submissions.
+- Preserve inventory audit trails.
+- Handle unreliable store Wi-Fi without presenting unsaved sales as successful.
+- Preserve unrelated existing functionality.
+- Do not rebuild the entire application.
+
+## 9. Implementation and Testing
+
+Implement the work incrementally:
+1. Improve the responsive product grid and product details.
+2. Implement the in-store sales cart and transaction confirmation.
+3. Connect completed sales to inventory updates.
+4. Add daily sales metrics and persisted sales history.
+5. Verify that online order preparation remains separate.
+6. Test branch permissions, insufficient stock, reserved stock, duplicate submissions, failed requests, and concurrent sales.
+
+At completion, report the files changed, the features implemented, the tests actually executed, any failures, and any remaining limitations.
+
+Do not claim a feature works unless it has been implemented and verified against the existing application.

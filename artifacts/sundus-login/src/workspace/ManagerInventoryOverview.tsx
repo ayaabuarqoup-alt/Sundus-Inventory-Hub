@@ -1,32 +1,29 @@
-import { BarChart3, ClipboardCheck, AlertTriangle } from "lucide-react";
-import { managerOverviewMetrics } from "./managerOverviewMetrics";
+import { useState } from "react";
+import { ManagerTabs, ManagerPanel } from "./ManagerTabs";
+import { ManagerFinancialStocktake } from "./ManagerFinancialStocktake";
+import { ManagerDailyDrafts } from "./ManagerDailyDrafts";
+import { ManagerInventoryInsights } from "./ManagerInventoryInsights";
+import { calendarDay, validRange } from "./managerInventoryTools";
 import type { OwnerProps } from "./OwnerUI";
 
-export function ManagerInventoryOverview({ state, scope, t }: OwnerProps) {
-  const metrics = managerOverviewMetrics(state, scope);
-  return <section className="mb-5 grid min-w-0 gap-3 md:grid-cols-2" aria-label={t("Manager inventory overview", "ملخص مخزون مدير الفرع")}>
-    <article className="card md:row-span-2">
-      <div className="flex items-center justify-between gap-3"><h3>{t("Sales Performance", "أداء المبيعات")}</h3><BarChart3 size={20}/></div>
-      <p className="muted">{t("Your branch · All recorded operational orders", "فرعك · جميع الطلبات التشغيلية المسجلة")}</p>
-      <div className="my-5 text-4xl font-semibold tabular-nums">{metrics.sentOrders}</div>
-      <strong>{t("Orders with Sent lines", "طلبات تحتوي أسطراً مرسلة")}</strong>
-      <dl className="mt-4 grid grid-cols-2 gap-4">
-        <div><dt className="text-sm">{t("Sent units", "الوحدات المرسلة")}</dt><dd className="mt-1 text-xl font-semibold">{metrics.sentUnits}</dd></div>
-        <div><dt className="text-sm">{t("Orders with cancelled lines", "طلبات تحتوي أسطراً ملغاة")}</dt><dd className="mt-1 text-xl font-semibold">{metrics.cancelled}</dd></div>
-      </dl>
-      <p className="muted mt-4 text-xs">{t("Sent is a fulfillment status, not payment or audited revenue. Imported historical sales are excluded; split orders may appear in both status counts.", "الإرسال حالة تنفيذ وليس إثبات دفع أو إيراد مدقق. المبيعات التاريخية المستوردة مستثناة؛ قد يظهر الطلب المجزأ في الحالتين.")}</p>
-    </article>
-    <article className="card">
-      <div className="flex items-center justify-between gap-3"><h3>{t("Inventory Monitoring", "مراقبة المخزون")}</h3><ClipboardCheck size={20}/></div>
-      <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
-        {[[t("Physical", "الفعلي"), metrics.physical], [t("Reserved", "المحجوز"), metrics.reserved], [t("Available / net", "المتاح / الصافي"), metrics.available]].map(([label, value]) => <div key={label}><dt className="text-xs">{label}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd></div>)}
-      </dl>
-      <p className="muted mt-3 text-xs">{t("Shared stock snapshot. Negative availability remains visible.", "بيانات المخزون المشتركة. يبقى المتاح السالب ظاهراً.")}</p>
-    </article>
-    <article className="card">
-      <div className="flex items-center justify-between gap-3"><h3>{t("Low Stock Alerts", "تنبيهات انخفاض المخزون")}</h3><AlertTriangle size={20}/></div>
-      <div className="mt-3 flex items-baseline gap-3"><strong className="text-2xl tabular-nums">{metrics.low}</strong><span>{t("stock lines at 2 units or fewer", "أسطر مخزون بوحدتين أو أقل")}</span></div>
-      <p className="muted text-xs">{metrics.shortage} {t("shortage lines. Use the inventory filters below to review low stock or shortages.", "أسطر عجز. استخدم مرشحات المخزون أدناه لمراجعة المخزون المنخفض أو العجز.")}</p>
-    </article>
-  </section>;
+export function ManagerInventoryOverview(p:OwnerProps) {
+  const {t,now}=p;
+  const [tab,setTab]=useState("financial");
+  const [from,setFrom]=useState(calendarDay(now-6*86400000)),[to,setTo]=useState(calendarDay(now));
+  const rangeValid=validRange(from,to);
+  return <div className="min-w-0">
+    <section className="card">
+      <div className="eyebrow">{t("MANAGER / BRANCH INVENTORY","المدير / مخزون الفرع")}</div>
+      <h2>{t("Count, understand, plan.","اجرد، افهم، وخطّط.")}</h2>
+      <p className="muted">{t("Shared stock and recorded fulfillment, with separate local daily drafts.","المخزون المشترك والتنفيذ المسجل، مع مسودات يومية محلية مستقلة.")}</p>
+      <ManagerTabs value={tab} change={setTab} label={t("Manager inventory sections","أقسام مخزون المدير")} items={[["financial",t("Financial stocktake","الجرد المالي")],["inventory",t("Inventory & movements","المخزون والحركات")],["daily",t("Daily workflow","العمل اليومي")]]}/>
+      {tab!=="daily" && <div className="grid gap-3 sm:grid-cols-2"><label>{t("From · branch browser date","من · تاريخ المتصفح المحلي")}<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>{t("Through · inclusive","حتى · شامل")}<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label></div>}
+      {tab!=="daily" && !rangeValid && <p role="alert" className="note warning">{t("Choose valid dates in order, no more than 366 days apart.","اختر تاريخين صالحين بالترتيب، بفارق لا يزيد عن ٣٦٦ يوماً.")}</p>}
+    </section>
+    <div className="mt-4 min-w-0">
+      <ManagerPanel label={t("Financial stocktake","الجرد المالي")} hidden={tab!=="financial"}><ManagerFinancialStocktake {...p} from={from} to={to}/></ManagerPanel>
+      <ManagerPanel label={t("Inventory & movements","المخزون والحركات")} hidden={tab!=="inventory"}><ManagerInventoryInsights {...p} from={from} to={to}/></ManagerPanel>
+      <ManagerPanel label={t("Daily workflow","العمل اليومي")} hidden={tab!=="daily"}><ManagerDailyDrafts {...p}/></ManagerPanel>
+    </div>
+  </div>;
 }

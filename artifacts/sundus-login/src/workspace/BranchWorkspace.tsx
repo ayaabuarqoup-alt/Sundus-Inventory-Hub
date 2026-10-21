@@ -9,6 +9,7 @@ import type { OwnerProps } from "./OwnerUI";
 import { approvalMissing } from "./OrderPresentation";
 import { ManagerInventoryOverview } from "./ManagerInventoryOverview";
 import { showManagerOverview } from "./managerOverviewMetrics";
+import { calendarDay } from "./managerInventoryTools";
 export function BranchWorkspace(p: OwnerProps) {
   const owner = isOwner(p.state, p.actor),
     member = branchMember(p.state, p.actor),
@@ -114,8 +115,9 @@ export function BranchWorkspace(p: OwnerProps) {
           className="owner-content"
           key={`${scope ?? "all"}-${section}-${p.actor}`}
         >
-          {showManagerOverview(state, p.actor, section) && <ManagerInventoryOverview {...props}/>}
-          {section === "inventory" && <OwnerInventory {...props} />}{" "}
+          {section === "inventory" && (showManagerOverview(state, p.actor, section)
+            ? <ManagerInventoryOverview key={`${p.actor}-${scope}-${calendarDay(p.now)}`} {...props}/>
+            : <OwnerInventory {...props}/>)}{" "}
           {section === "orders" && <OwnerOrders {...props} />}{" "}
           {section === "employees" &&
             (owner || member?.role === "store_manager") && (

@@ -20,3 +20,9 @@ The user explicitly authorized connecting the app pages to the database. The dep
 **Why:** The later database-connection request supersedes the earlier design-only integration boundary.
 
 **How to apply:** Preserve supplied SQL and original historical records; use additive metadata for newer workflow distinctions. Enforce scope and stock consistency server-side. Imported sales have no historical price snapshots, so label monetary estimates rather than claiming audited revenue.
+
+Manager stocktake enhancements were explicitly authorized as frontend-only. Opening/closing counts and restock planning are local drafts, not official stocktake records or submitted supply orders; damage/returns and loss accounting are not supplied datasets.
+
+**Why:** The user prohibited backend/schema/shared API changes for this enhancement. Inventing ledger entries, losses, or submitted orders would misrepresent the available data and authorization.
+
+**How to apply:** Keep those limitations visible. Obtain separate authorization before persisting official count sessions, submitting restock requests, or recording damage/returns and calculating financial losses.
