@@ -1,17 +1,17 @@
 ---
 name: Sundus real team access
-description: Fixed-account authentication and authorization for the live database workspace.
+description: Owner-controlled employee creation and authentication for the live database workspace.
 ---
 
-The user now requires seven fixed accounts with six-digit PINs, using the identities/roles/branch assignments they supplied. No signup or invitation-based account creation.
+The seven supplied accounts remain the initial team, using six-digit PINs. The user subsequently explicitly authorized the owner to create additional real employee login accounts from User Management. No public signup or invitation-based account creation.
 
-**Why:** The later explicit fixed-login request supersedes the earlier four-digit, invitation-only onboarding choice.
+**Why:** The explicit owner-only Add New request supersedes the seven-account cap, but not the ban on public registration.
 
-**How to apply:** Preserve the bilingual design, rate limits and protected sessions. Treat authenticated account mappings as authoritative for roles/branches. Never store supplied identities, PINs or other credentials in memory or committed provisioning scripts.
+**How to apply:** Only owners may create employees; branch roles require a branch, online roles belong to the central team. Preserve six-digit validation, bilingual design, rate limits and protected sessions. Never store supplied identities, PINs or other credentials in memory or committed provisioning scripts.
 
 Production provisioning remains an operator-controlled action, not public signup or first-visitor setup. Existing-account PIN resets do not authorize creating additional accounts.
 
-**Why:** The user wants login with exact fixed account information; there is no authorized production-account provisioning or messaging integration yet.
+**Why:** New employees must be deliberately created by the owner; there is no authorized production-account provisioning or messaging integration yet.
 
 **How to apply:** Require a deliberate approved provisioning path before live rollout. Never log or put reset tokens, session tokens, PINs, or personal account details into memory.
 

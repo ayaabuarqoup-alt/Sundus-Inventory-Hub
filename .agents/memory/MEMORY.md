@@ -1,2 +1,2 @@
 - [Sundus scope and stock safety](sundus-scope.md) — staged work; preserve supplied SQL and require concurrency-safe reservations in later steps.
-- [Sundus real team access](sundus-auth-scope.md) — seven fixed six-digit-PIN accounts, no signup; real database pages authorized while canvas prototypes stay isolated.
+- [Sundus real team access](sundus-auth-scope.md) — owner may add employees; six-digit PINs, no public signup; real database pages and isolated canvas prototypes.

@@ -10,6 +10,8 @@ export * from './accessState';
 export * from './accountState';
 export * from './authFailure';
 export * from './credentials';
+export * from './employeeInput';
+export * from './employeeInputRole';
 export * from './healthStatus';
 export * from './invitationAction';
 export * from './invitationActionAction';

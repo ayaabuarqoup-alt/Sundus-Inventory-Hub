@@ -5,6 +5,33 @@
  * Sundus fixed-account team access with six-digit PINs. Signup and invitation issuance are disabled. Existing accounts may receive private PIN-reset links. All auth responses are no-store. Mutating sundus-auth operations require an exact same-origin Origin and X-Sundus-Request: 1 header. Sessions use an HttpOnly SameSite=Lax cookie with an eight-hour absolute expiry. Link secrets are supplied only in POST bodies, never URL queries. Errors return {error}; 400 invalid input or link, 401 authentication required/failed, 403 origin or scope rejected, 409 conflicting account state, 429 temporary attempt lock, 500 unavailable.
  * OpenAPI spec version: 0.1.0
  */
+export type EmployeeInputRole = typeof EmployeeInputRole[keyof typeof EmployeeInputRole];
+
+
+export const EmployeeInputRole = {
+  store_manager: 'store_manager',
+  store_staff: 'store_staff',
+  online_lead: 'online_lead',
+  online_agent: 'online_agent',
+} as const;
+
+export interface EmployeeInput {
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  name: string;
+  /** @maxLength 254 */
+  email: string;
+  role: EmployeeInputRole;
+  /** @nullable */
+  storeId?: string | null;
+  /** @pattern ^[0-9]{6}$ */
+  pin: string;
+  /** @pattern ^[0-9]{6}$ */
+  confirm: string;
+}
+
 export type WorkspaceInputCommand = { [key: string]: unknown };
 
 export interface WorkspaceInput {

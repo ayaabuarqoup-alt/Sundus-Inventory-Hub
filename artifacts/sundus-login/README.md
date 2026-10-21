@@ -4,7 +4,7 @@ The approved Sundus layout now uses real six-digit-PIN authentication and live P
 
 ## Fixed accounts
 
-There is no signup, new-account invitation, or first-owner bootstrap. Seven existing `app_users` rows are linked to `sundus_auth_accounts.legacy_user_id`. The user-supplied PINs were installed as salted, peppered scrypt hashes only; no plaintext PINs are stored in this repository. Login identifiers:
+There is no public signup, new-account invitation, or first-owner bootstrap. Owners can add employees through User Management → Add new, assigning an email, six-digit PIN, role and branch (for store roles). The server enforces owner-only creation and atomically creates linked business/authentication records. Seven initial `app_users` rows are linked to `sundus_auth_accounts.legacy_user_id`. The user-supplied PINs were installed as salted, peppered scrypt hashes only; no plaintext PINs are stored in this repository. Initial login identifiers:
 
 | Existing user | Login email |
 | --- | --- |

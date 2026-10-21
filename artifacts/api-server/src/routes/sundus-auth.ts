@@ -1,9 +1,10 @@
 import { Router, type Request, type Response } from "express";
 import cookieParser from "cookie-parser";
+import { randomUUID } from "node:crypto";
 import { pool, hashPin, verifyPin, normalizeIdentifier, tokenHash } from "@workspace/db";
 import {
   SundusLoginBody, SundusValidateLinkBody, SundusAcceptLinkBody, SundusChangePinBody,
-  SundusUserActionBody,
+  SundusUserActionBody, SundusCreateEmployeeBody,
   SundusAccountResponse, SundusAccessResponse, SundusValidateLinkResponse,
 } from "@workspace/api-zod";
 import { AuthError, fail, transaction, account, publicPerson, sessionHash, cookieOptions,
@@ -138,6 +139,35 @@ route("get", "/access", async (req, res) => {
     return { users: users.rows.map(publicPerson), invitations: links.rows.map(l => ({ ...l, expiresAt: l.expires_at.toISOString() })), stores: stores.rows };
   });
   res.json(SundusAccessResponse.parse(result));
+});
+route("post", "/employees", async (req, res) => {
+  const result = await transaction(async db => {
+    // Same lock order as workspace mutations: prevent membership changes racing a snapshot.
+    await db.query("SELECT id FROM sundus_live_state WHERE id=1 FOR UPDATE");
+    const actor = (await account(db, req))!;
+    if (actor.role !== "owner") fail(403, "Only the owner can add employees.");
+    const body = SundusCreateEmployeeBody.parse(req.body);
+    const name = body.name.trim(), email = identifier(body.email);
+    if (!name) fail(400, "Enter the employee's name.");
+    if (body.pin !== body.confirm) fail(400, "The PINs don’t match.");
+    const assigned = await assignment(db, body.role, body.storeId, "central");
+    if (!body.role.startsWith("store_") && body.storeId) fail(400, "Online employees cannot be assigned a branch.");
+    await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [email]);
+    const duplicate = await db.query(`SELECT 1 FROM app_users WHERE lower(email)=$1
+      UNION ALL SELECT 1 FROM sundus_auth_accounts WHERE identifier=$1`, [email]);
+    if (duplicate.rowCount) fail(409, "An account with this email already exists.");
+    const hashed = await hashPin(body.pin);
+    const { rows: [legacy] } = await db.query(`INSERT INTO app_users
+      (full_name,email,pin_hash,role,store_id,invited_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING user_id`,
+      [name,email,hashed,body.role,assigned.store_id,actor.legacy_user_id]);
+    const { rows: [created] } = await db.query<Account>(`INSERT INTO sundus_auth_accounts
+      (id,name,identifier,role,store_id,team,pin_hash,legacy_user_id)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+      [randomUUID(),name,email,body.role,assigned.store_id,assigned.team,hashed,legacy.user_id]);
+    await db.query("UPDATE sundus_live_state SET revision=revision+1 WHERE id=1");
+    return publicPerson(created);
+  });
+  res.status(201).json(result);
 });
 route("post", "/users/action", async (req, res) => {
   const body = SundusUserActionBody.parse(req.body);

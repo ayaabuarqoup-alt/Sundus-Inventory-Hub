@@ -50,6 +50,25 @@ test("fixed six-digit auth and live relational workspace: atomicity, scopes, rel
     assert.equal((await post("/sundus-auth/invitations",{name:"No signup"})).status,403);
     const ownerCookie=await login(owner.identifier), agentCookie=await login(agent.identifier), agentSession2=await login(agent.identifier),
       agent2Cookie=await login(agent2.identifier), managerCookie=await login(manager.identifier), leadCookie=await login(lead.identifier);
+    const employee = {name: `${prefix}-employee`, email: `${prefix}-employee@example.invalid`, role:"store_staff", storeId:String(storeIds[0]), pin, confirm:pin};
+    for (const cookie of [agentCookie,managerCookie,leadCookie]) {
+      assert.equal((await post("/sundus-auth/employees",employee,cookie)).status,403,"non-owner cannot create employees");
+    }
+    assert.equal((await post("/sundus-auth/employees",employee)).status,401,"anonymous creation denied");
+    assert.equal((await post("/sundus-auth/employees",{...employee,storeId:null},ownerCookie)).status,400,"branch required");
+    assert.equal((await post("/sundus-auth/employees",{...employee,role:"owner"},ownerCookie)).status,400,"cannot create owner through employee endpoint");
+    assert.equal((await post("/sundus-auth/employees",{...employee,confirm:"111111"},ownerCookie)).status,400,"mismatch rejected");
+    assert.equal((await post("/sundus-auth/employees",employee,ownerCookie).unset("X-Sundus-Request")).status,403,"creation requires CSRF header");
+    const newEmployee = await post("/sundus-auth/employees",employee,ownerCookie);
+    assert.equal(newEmployee.status,201,"owner creates real employee");
+    authIds.push(newEmployee.body.id); identifiers.push(employee.email);
+    const employeeRow = (await pool.query("SELECT user_id,pin_hash FROM app_users WHERE email=$1",[employee.email])).rows[0];
+    fixtureUsers.push(employeeRow.user_id);
+    assert.notEqual(employeeRow.pin_hash,pin,"PIN is hashed");
+    assert.equal(newEmployee.body.pin_hash,undefined,"no hash returned");
+    assert.equal((await post("/sundus-auth/employees",{...employee,email:employee.email.toUpperCase()},ownerCookie)).status,409,"duplicate normalized email rejected");
+    const employeeCookie = await login(employee.email);
+    assert.equal((await snapshot(employeeCookie)).actor,newEmployee.body.id,"new account can sign in and access workspace");
     assert.equal((await command(ownerCookie,{kind:"tick"}).unset("X-Sundus-Request")).status,403);
     assert.equal((await command(ownerCookie,{kind:"tick"}).set("Origin","https://evil.invalid")).status,403);
     assert.equal((await command(agentCookie,{kind:"member",action:"agent_added"})).status,400);

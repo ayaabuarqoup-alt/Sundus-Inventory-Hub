@@ -51,7 +51,7 @@ function TeamAccess() {
             <button className="primary full" disabled={login.isPending}>{login.isPending?t("Signing in…","جارٍ الدخول…"):t("Sign in","دخول")}<ArrowRight size={18}/></button>
           </form><div className="spacer"/><button className="full" aria-expanded={help} onClick={()=>setHelp(!help)}>{t("Forgot your PIN?","نسيت رمز الدخول؟")}</button>
           {help&&<p className="note" style={{marginTop:12}}>{t("Ask your manager for a private PIN reset link. No email or SMS is sent automatically.","اطلب من مديرك رابطاً خاصاً لإعادة تعيين الرمز. لا يُرسل بريد أو رسالة تلقائياً.")}</p>}
-          <div className="spacer"/><p className="muted">{t("Use your assigned account. Seven fixed accounts; no signup or invitation registration.","استخدم حسابك المخصص. سبعة حسابات ثابتة؛ لا تسجيل جديد أو تسجيل بالدعوات.")}</p>
+          <div className="spacer"/><p className="muted">{t("Use your assigned account. Only the owner can create employee accounts; no public signup.","استخدم حسابك المخصص. المالك فقط يمكنه إنشاء حسابات الموظفين؛ لا تسجيل عام.")}</p>
         </>}
       </section></div>}
     </main></div></div>;

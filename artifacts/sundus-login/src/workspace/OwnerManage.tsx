@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AddEmployee } from "./AddEmployee";
 import { membersFor, type Member } from "./members";
 import {
   ownerData,
@@ -47,6 +48,8 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
     inv = inventoryFor(state);
   const manager =
     membersFor(state).find((m) => m.id === actor)?.role === "store_manager";
+  const isOwner = membersFor(state).find(m => m.id === actor)?.role === "owner";
+  const [addingEmployee, setAddingEmployee] = useState(false);
   const [search, setSearch] = useState(""),
     [role, setRole] = useState(""),
     [status, setStatus] = useState(""),
@@ -227,16 +230,17 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
           <div className="eyebrow">{t("COMPANY DIRECTORY", "دليل الشركة")}</div>
           <h2>{titles[kind]}</h2>
         </div>
-        <button className="primary" disabled={offline || kind === "users"} onClick={() => open()}>
+        <button className="primary" disabled={offline || (kind === "users" && !isOwner)} onClick={() => kind === "users" ? setAddingEmployee(true) : open()}>
           {t("Add new", "إضافة جديد")}
         </button>
       </div>
       <p className="muted">
         {t(
-          "Saved to the shared database. The seven configured accounts are fixed; account creation is disabled. Existing history is preserved.",
-          "تُحفظ في قاعدة البيانات المشتركة. الحسابات السبعة ثابتة؛ إنشاء حسابات جديدة معطّل. يُحفظ السجل السابق.",
+          "Saved to the shared database. Only the owner can add employee login accounts. Public signup is disabled.",
+          "تُحفظ في قاعدة البيانات المشتركة. المالك فقط يمكنه إضافة حسابات دخول للموظفين. التسجيل العام معطّل.",
         )}
       </p>
+      {addingEmployee && isOwner && <AddEmployee ar={ar} close={() => setAddingEmployee(false)}/>}
       {manager && (
         <p className="note">
           {t(

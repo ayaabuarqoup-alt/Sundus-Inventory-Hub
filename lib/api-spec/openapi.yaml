@@ -20,6 +20,25 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /sundus-auth/employees:
+    post:
+      operationId: sundusCreateEmployee
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmployeeInput" }
+      responses:
+        "201":
+          description: Employee created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Person" }
+        "400":
+          description: Invalid employee
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthFailure" }
   /sundus-workspace:
     get:
       operationId: sundusWorkspace
@@ -177,6 +196,16 @@ components:
       in: cookie
       name: sundus_session
   schemas:
+    EmployeeInput:
+      type: object
+      required: [name, email, role, pin, confirm]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 150 }
+        email: { type: string, format: email, maxLength: 254 }
+        role: { type: string, enum: [store_manager, store_staff, online_lead, online_agent] }
+        storeId: { type: [string, "null"] }
+        pin: { type: string, pattern: '^[0-9]{6}$' }
+        confirm: { type: string, pattern: '^[0-9]{6}$' }
     WorkspaceInput:
       type: object
       required: [command, requestId]

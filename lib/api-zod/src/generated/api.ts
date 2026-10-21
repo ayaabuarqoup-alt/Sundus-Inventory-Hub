@@ -8,6 +8,34 @@
 import * as zod from 'zod';
 
 
+export const sundusCreateEmployeeBodyNameMax = 150;
+
+export const sundusCreateEmployeeBodyEmailMax = 254;
+
+export const sundusCreateEmployeeBodyPinRegExp = new RegExp('^[0-9]{6}$');
+export const sundusCreateEmployeeBodyConfirmRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const SundusCreateEmployeeBody = zod.object({
+  "name": zod.string().min(1).max(sundusCreateEmployeeBodyNameMax),
+  "email": zod.string().email().max(sundusCreateEmployeeBodyEmailMax),
+  "role": zod.enum(['store_manager', 'store_staff', 'online_lead', 'online_agent']),
+  "storeId": zod.string().nullish(),
+  "pin": zod.string().regex(sundusCreateEmployeeBodyPinRegExp),
+  "confirm": zod.string().regex(sundusCreateEmployeeBodyConfirmRegExp)
+})
+
+export const SundusCreateEmployeeResponse = zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "identifier": zod.string(),
+  "role": zod.enum(['owner', 'store_manager', 'store_staff', 'online_lead', 'online_agent']),
+  "storeId": zod.string().nullable(),
+  "team": zod.string().nullable(),
+  "active": zod.boolean()
+})
+
+
 export const SundusWorkspaceResponse = zod.object({
   "state": zod.record(zod.string(), zod.unknown()),
   "actor": zod.string(),

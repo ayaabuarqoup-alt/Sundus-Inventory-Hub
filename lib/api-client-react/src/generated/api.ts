@@ -24,10 +24,12 @@ import type {
   AccountState,
   AuthFailure,
   Credentials,
+  EmployeeInput,
   HealthStatus,
   IssuedLink,
   LinkDetails,
   Message,
+  Person,
   PinAcceptance,
   PinChange,
   SecretLink,
@@ -62,6 +64,88 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSundusCreateEmployeeUrl = () => {
+
+
+
+
+  return `/api/sundus-auth/employees`
+}
+
+export const sundusCreateEmployee = async (employeeInput: EmployeeInput, options?: Parameters<typeof customFetch>[1]): Promise<Person> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Person>(getSundusCreateEmployeeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(employeeInput)
+  }
+);}
+
+
+
+
+
+export const getSundusCreateEmployeeMutationKey = () => ['sundusCreateEmployee'] as const;
+
+export const getSundusCreateEmployeeMutationOptions = <TError = ErrorType<AuthFailure>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sundusCreateEmployee>>, TError,SundusCreateEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sundusCreateEmployee>>, TError,SundusCreateEmployeeMutationVariables, TContext> => {
+
+const mutationKey = getSundusCreateEmployeeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sundusCreateEmployee>>, SundusCreateEmployeeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sundusCreateEmployee(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SundusCreateEmployeeMutationResult = NonNullable<Awaited<ReturnType<typeof sundusCreateEmployee>>>
+    export type SundusCreateEmployeeMutationBody = BodyType<EmployeeInput>
+    export type SundusCreateEmployeeMutationError = ErrorType<AuthFailure>
+    export type SundusCreateEmployeeMutationVariables = {data: BodyType<EmployeeInput>}
+
+    export const useSundusCreateEmployee = <TError = ErrorType<AuthFailure>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sundusCreateEmployee>>, TError,SundusCreateEmployeeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sundusCreateEmployee>>,
+        TError,
+        SundusCreateEmployeeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSundusCreateEmployeeMutationOptions(options));
+    }
 
 export const getSundusWorkspaceUrl = () => {
 
