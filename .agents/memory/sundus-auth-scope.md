@@ -1,22 +1,22 @@
 ---
 name: Sundus real team access
-description: Authorized authentication scope and separation from the original mockups and inventory.
+description: Fixed-account authentication and authorization for the live database workspace.
 ---
 
-The user explicitly chose phone/email plus a four-digit PIN and invitation-only accounts instead of managed sign-in when graduating the Login canvas into a new app.
+The user now requires seven fixed accounts with six-digit PINs, using the identities/roles/branch assignments they supplied. No signup or invitation-based account creation.
 
-**Why:** Keeping the selected sign-in method was a consequential choice confirmed by the user. This authorizes real authentication for the new app, not wholesale production conversion of existing mockups.
+**Why:** The later explicit fixed-login request supersedes the earlier four-digit, invitation-only onboarding choice.
 
-**How to apply:** Preserve the approved bilingual login design and custom authentication. Keep the supplied inventory schema/data unchanged and separate from new account-access persistence. Never assign authentication rights from the prototype role selector or enroll seeded app_users automatically.
+**How to apply:** Preserve the bilingual design, rate limits and protected sessions. Treat authenticated account mappings as authoritative for roles/branches. Never store supplied identities, PINs or other credentials in memory or committed provisioning scripts.
 
-Initial Owner provisioning is an operator-controlled action, not public signup or first-visitor setup. Invitations and reset links are manually delivered; no messages are sent.
+Production provisioning remains an operator-controlled action, not public signup or first-visitor setup. Existing-account PIN resets do not authorize creating additional accounts.
 
-**Why:** Public bootstrap would let an arbitrary visitor claim ownership. There is no authorized messaging integration or production-account provisioning yet.
+**Why:** The user wants login with exact fixed account information; there is no authorized production-account provisioning or messaging integration yet.
 
-**How to apply:** Keep initial setup workspace-only and require a deliberate approved provisioning path before live rollout. Never log or put invitation tokens, session tokens, PINs, or account personal details into agent memory.
+**How to apply:** Require a deliberate approved provisioning path before live rollout. Never log or put reset tokens, session tokens, PINs, or personal account details into memory.
 
-The Online Team design was integrated into the authenticated app as an explicitly labeled local demo, not a live inventory integration. Demo role exploration must never change the real account or its access rights.
+The user explicitly authorized connecting the app pages to the database. The deployed-app source may now use real stock/order data and mutations; the canvas prototypes must remain isolated.
 
-**Why:** The user selected the complete frontend-demo canvas after cancelling the live-stock scope question. Faithful design integration did not authorize new inventory or reservation backend writes.
+**Why:** The later database-connection request supersedes the earlier design-only integration boundary.
 
-**How to apply:** Keep Account management backed by real authentication, demo orders memory-only, and clear demo state on logout or account changes. Ask for authorization before connecting demo mutations to real stock.
+**How to apply:** Preserve supplied SQL and original historical records; use additive metadata for newer workflow distinctions. Enforce scope and stock consistency server-side. Imported sales have no historical price snapshots, so label monetary estimates rather than claiming audited revenue.

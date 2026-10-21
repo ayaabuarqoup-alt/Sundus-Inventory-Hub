@@ -161,7 +161,7 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
     categories: t("Categories", "الفئات"),
     stores: t("Stores", "الفروع"),
   };
-  const save = () => {
+  const save = async () => {
     if (!edit) return "fields";
     const f = edit,
       base = { kind: "owner" as const, actor, token, reason: f.reason };
@@ -218,7 +218,7 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
           address: f.address,
         },
       };
-    return run(command).error;
+    return (await run(command)).error;
   };
   return (
     <section className="card">
@@ -227,14 +227,14 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
           <div className="eyebrow">{t("COMPANY DIRECTORY", "دليل الشركة")}</div>
           <h2>{titles[kind]}</h2>
         </div>
-        <button className="primary" disabled={offline} onClick={() => open()}>
+        <button className="primary" disabled={offline || kind === "users"} onClick={() => open()}>
           {t("Add new", "إضافة جديد")}
         </button>
       </div>
       <p className="muted">
         {t(
-          "Local demo records. Deactivation preserves all history; no invitations or authentication.",
-          "سجلات تجربة محلية. التعطيل يحفظ كامل السجل؛ لا دعوات أو مصادقة.",
+          "Saved to the shared database. The seven configured accounts are fixed; account creation is disabled. Existing history is preserved.",
+          "تُحفظ في قاعدة البيانات المشتركة. الحسابات السبعة ثابتة؛ إنشاء حسابات جديدة معطّل. يُحفظ السجل السابق.",
         )}
       </p>
       {manager && (
@@ -470,12 +470,14 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
               <Field
                 label={t("Email", "البريد الإلكتروني")}
                 type="email"
+                readOnly
                 value={edit.email}
                 required={!edit.phone}
                 onChange={(v) => change("email", v)}
               />
               <Field
                 label={t("Phone", "الهاتف")}
+                readOnly
                 value={edit.phone}
                 required={!edit.email}
                 onChange={(v) => change("phone", v)}
@@ -537,7 +539,7 @@ export function OwnerManage(p: OwnerProps & { kind: Kind }) {
               />
               <Field
                 label={t(
-                  "Unit price · ILS · demo",
+                  "Unit price · ILS",
                   "سعر الوحدة · شيكل · تجريبي",
                 )}
                 type="number"

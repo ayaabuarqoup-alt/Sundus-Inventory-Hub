@@ -1,62 +1,59 @@
-# Sundus Stock — Team Access
+# Sundus Stock — live workspace
 
-Graduated from the approved Sundus login, invitation, and online-team mockups, without modifying them. This app provides invitation-only custom four-digit PIN authentication, account settings, and scoped access management. After sign-in, the approved online-team workspace opens on Order cart as an explicitly labeled **frontend demo**. Its fictional orders, stock, customers, and role exploration are local memory only: no live inventory or reservation APIs are connected, and no existing inventory tables are modified.
+The approved Sundus layout now uses real six-digit-PIN authentication and live PostgreSQL operations. The original canvas and supplied `sundus_schema_and_seed.sql` remain untouched.
 
-The demo is independently copied into `src/workspace`, lazy-loaded behind real authentication, and isolated with `.sundus-demo` CSS. Use **My account** for real account/PIN/team access management; the demo role selector never changes real identity or permissions. Language is shared across both views. Demo state survives switching to My account and back, but is discarded on logout, account change, or reload. The demo's own review controls are simulations only.
+## Fixed accounts
 
-## Development setup
+There is no signup, new-account invitation, or first-owner bootstrap. Seven existing `app_users` rows are linked to `sundus_auth_accounts.legacy_user_id`. The user-supplied PINs were installed as salted, peppered scrypt hashes only; no plaintext PINs are stored in this repository. Login identifiers:
 
-`DATABASE_URL` and a random `SESSION_SECRET` of at least 32 characters must exist in Replit Secrets. The latter peppers PIN hashes; changing it requires PIN reset links for existing accounts. Never put either secret in source control.
+| Existing user | Login email |
+| --- | --- |
+| Huda (Owner) | owner@sundus.example |
+| Huda Barakat | huda.barakat@sundus.example |
+| Suha Odeh | suha.odeh@sundus.example |
+| Marwan Jaber | marwan.jaber@sundus.example |
+| Rula Tamimi | rula.tamimi@sundus.example |
+| Karim Nasser | karim.nasser@sundus.example |
+| Dana Awad | dana.awad@sundus.example |
 
-The additive development migration is `lib/db/migrations/001_sundus_auth_dev.sql`. Apply it explicitly to the development database using the database SQL tool. It has already been applied in this workspace. Do **not** run Drizzle push/push-force: the existing inventory schema is intentionally untouched. There is no startup or deployment DDL. For Replit-managed production, Publish applies the development schema diff; review that diff and do not select data overwrite.
+These `.example` identifiers are login names, not deliverable mailboxes. No email, SMS, Instagram, or WhatsApp messages are sent. Existing accounts can change their PIN using their current PIN. Authorized managers/owners can issue a single-use, 48-hour private reset link for existing accounts. PIN changes and resets synchronize hashes in both existing and auth tables and revoke other sessions. The former bootstrap command now always refuses.
 
-Before/after migration counts: stores **4**, items **15**, app_users **7**. The original accounts are not automatically enrolled; users need an invitation into the separate `sundus_auth_*` tables.
+`DATABASE_URL` and `SESSION_SECRET` remain required secrets. Do not print them. PINs use HMAC-SHA256 with the secret pepper, random salts, and scrypt. Persistent per-account and IP limits, eight-hour hashed sessions, HTTPS-secure HttpOnly/SameSite cookies, and exact-origin/custom-header CSRF checks remain in place.
 
-### First owner
+## Data and transactions
 
-The workspace administrator runs this privately in the workspace Shell, replacing the example values:
+Additive development migration: `lib/db/migrations/002_sundus_live_dev.sql`, already applied explicitly. No startup DDL, Drizzle push, destructive schema migration, or production migration script is used.
 
-```sh
-pnpm --filter @workspace/scripts sundus:owner --name 'Your Name' --email 'you@example.com' --origin 'https://your-preview-host'
-```
+- `stores`, `items`, `store_inventory`, `app_users`, `reservations`, `sales_orders`, and linked `instagram_dms` are hydrated from the original relational data on every workspace transaction.
+- `sundus_live_state` holds a **single row lock** for serialized MVP transactions. Its JSON metadata extends the legacy schema with multi-line order groups, allocation approvals, edit versions/history, translations, settings, fine-grained workflow statuses, and audit entries. It is **not** a replacement stock database.
+- Successful commands mirror products, stores, stock counts, users, reservations, sent sales, and stock-update rows in the same transaction. The existing `available_stock` view therefore reflects real holds and physical consumption.
+- `sundus_live_requests` binds idempotency IDs to authenticated actors and command fingerprints. Reservations and allocated orders additionally retain their workflow tokens.
+- Atomic reducers in `@workspace/sundus-domain` run on the server. Frontend use of shared helpers is only display/validation; mutations await the authoritative API response. Failed commands cannot partially alter stock.
+- The server ignores client-supplied actor IDs and derives branch edit scopes from the authenticated account. Managers/staff see their own branch stock and portions; agents see their own orders; online leads see their team; owners see company data. Hidden terminal portions still block unsafe whole-order edits. Preparation/dispatch is restricted to the assigned branch or owner.
+- New reservations default to six hours. Only unconfirmed reservations expire. Reconciliation occurs inside server reads/commands; active pages refresh every five seconds. There is no independent expiry worker. Confirmed orders never auto-expire.
+- Sent orders consume physical inventory once. Cancellation/expiry release holds once. New reservations cannot oversell. Explicit physical-count corrections may reveal a negative *available* balance, while physical on-hand remains nonnegative.
 
-Use `--phone 'your-phone-number'` instead of `--email` if preferred. Phone identifiers accept spaces, parentheses, and hyphens and normalize those away; use the same country-code format when signing in. Email identifiers are case-insensitive.
+The initial counts, unchanged after migrations and fixture-cleaned tests, are **4 stores, 15 items, 60 inventory rows, 7 app_users, 0 reservations, 30 sales_orders, 0 stock_updates**, plus the seven mapped auth accounts. Only the seven requested account emails/PIN hashes were intentionally updated during provisioning.
 
-The command prints one private 48-hour invitation URL **directly to your Shell**. Do not paste it into agent chat, logs, or public channels. Open it, choose and confirm a four-digit PIN, then sign in. Re-running before acceptance revokes previous bootstrap links. Once any owner exists, bootstrap refuses; an existing owner must invite additional owners. There is no public setup endpoint and no first-visitor administrator. This CLI refuses deployment/production runtime and requires a workspace.
+## UI and limitations
 
-Production provisioning should be planned before publishing: managed Publish does not copy development account data by default. The workspace-only bootstrap intentionally does not provision production. An authorized operator must use an approved production-data provisioning process for a first-owner invitation; do not weaken the CLI guard or add an HTTP bootstrap endpoint.
+All current operational screens use generated React Query hooks: stock, order cart/allocation, reservations, edits/cancellation, branch fulfillment, inventory corrections, products/categories/stores, existing users, settings, activity, and reports. Business state persists across reloads and is shared across sessions. Unsaved drafts remain local and are discarded on logout/account change. English/Arabic is synchronized with the real account screen. There are no demo-role selectors, mock time advancement, or simulation controls.
 
-### Roles and access
+The 30 pre-existing sales rows are displayed as **read-only imported history** so original historical records are not rewritten or counted as new reservations. Their original schema has no historical unit-price snapshot or complete customer/employee attribution. Imported monetary values are explicitly estimated from known current catalog prices; they are not claimed to be audited historical revenue. New orders retain their saved prices. Unattributed historical sales remain unattributed, not assigned to invented users.
 
-- Owner: invite all roles, reset any account, change other users' roles and active status. Cannot change their own role or deactivate themselves.
-- Store manager: invite/reset only store staff assigned to their own existing store.
-- Online lead: invite/reset only online agents assigned to their exact team name.
-- Store staff and online agents: account details, own PIN change and logout only.
+Routing/distances and notification delivery are not configured. Branch allocation is manual, based on live available stock; no fictional distances are used. Notification preference is persisted but does not send messages. The single-row lock and whole-state response are deliberate small-team MVP choices, not a high-throughput architecture. All operational writes should go through the API; externally deleting/reordering catalog IDs is not supported.
 
-Store names and IDs are read from the existing four-store table. No inventory data is changed. Only owners establish store/team assignments. Team names are exact, case-sensitive identifiers.
+For Replit-managed production, review the development-schema diff in Publish without data overwrite. This work does not publish or provision a production database.
 
-Invitations and resets are delivered manually. The authenticated UI shows a URL only at issuance; copy it then. No email or SMS is sent. Links use URL fragments, are consumed by POST, stored hashed, single-use, and valid for 48 hours. Reissue revokes earlier links for that identifier. Reset issuance and acceptance revoke account sessions. Deactivation and role changes revoke sessions and outstanding links created by or for that user.
-
-## Security and operations
-
-PINs use random salts + scrypt over HMAC-SHA256 with the secret pepper. Four-digit PINs remain low entropy: persistent account and IP limits are essential. Accounts get five attempts before a temporary lock; IPs get thirty requests before a lock. Progressive locks start at 30 seconds, grow to one hour, and counters age after 24 hours. Successful login clears the account counter, not the IP counter. IPs and identifiers are hashed in the attempt table.
-
-Sessions use random 256-bit tokens, hashed in PostgreSQL, with an eight-hour absolute expiry. Cookies are HttpOnly, SameSite=Lax, root-path, and Secure under proxied HTTPS or production. Login rotates the presented session. Current-PIN changes revoke all other sessions.
-
-The server trusts exactly one reverse-proxy hop. Deployment must preserve the original Host and X-Forwarded-Proto and replace untrusted X-Forwarded-For headers at that trusted boundary. All mutating auth routes require an exact same-origin Origin and `X-Sundus-Request: 1`; there is no credentialed wildcard CORS. Auth responses are no-store. Never add request-body or cookie logging. Expired rows can be removed later by a separately authorized maintenance operation; no global cleanup runs on startup.
-
-## Contract, checks, and tests
+## Verification
 
 ```sh
 pnpm --filter @workspace/api-spec run codegen
-pnpm run typecheck:libs
-pnpm --filter @workspace/api-server run typecheck
-pnpm --filter @workspace/sundus-login run typecheck
-pnpm --filter @workspace/scripts run typecheck
+pnpm run typecheck
 pnpm --filter @workspace/api-server run test:auth
 pnpm --filter @workspace/sundus-login run test
 pnpm --filter @workspace/api-server run build
 PORT=5173 BASE_PATH=/ pnpm --filter @workspace/sundus-login run build
 ```
 
-OpenAPI is the source of truth; generated React Query hooks power the UI and generated Zod input schemas validate the server. Tests exercise HTTP handlers against the actual development PostgreSQL database with disposable accounts. Cleanup deletes only test-generated identifiers and attempt keys, never existing business data. Tests do not need or print existing user credentials.
+Backend tests use isolated disposable accounts/catalog fixtures and real HTTP handlers/PostgreSQL, not any existing user's credentials. They clean only fixture-owned data and metadata. Run them in the development workspace without concurrent catalog edits. Tests cover last-unit races, canonical actor/scope enforcement, relational availability, reloads/other sessions, atomic valid/invalid edits, catalog/store/settings persistence, expiry, sent consumption/idempotency, six-digit validation, reset concurrency, session revocation, CSRF, and persistent limits. Frontend tests cover real-component auth/language/navigation boundaries; shared reducer tests cover detailed order/accounting rules. Browser visual verification remains separate.

@@ -3,6 +3,7 @@ import { dateText, type T } from "./ui";
 import { type State, type Command } from "./workflow";
 import { roleNames } from "./ownerLogic";
 import type { Member } from "./members";
+import type { RunCommand } from "./useInventory";
 export type OwnerProps = {
   blockedConfirmation?: string[];
   scope?: number;
@@ -13,7 +14,7 @@ export type OwnerProps = {
   t: T;
   now: number;
   offline: boolean;
-  run: (c: Command) => { state: State; error?: string };
+  run: RunCommand;
 };
 export function Table({
   headers,
@@ -124,7 +125,7 @@ export function ReviewDialog({
   t: T;
   children: ReactNode;
   onClose: () => void;
-  onSave: () => string | undefined;
+  onSave: () => Promise<string | undefined>;
   review: ReactNode;
   offline: boolean;
   finalActions?: ReactNode;
@@ -152,7 +153,7 @@ export function ReviewDialog({
       </div>
       <form
         className="owner-form"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           if (validationError) {
             setError(validationError);
@@ -167,7 +168,7 @@ export function ReviewDialog({
             return;
           }
           if (finalActions) return;
-          const err = onSave();
+          const err = await onSave();
           if (err) setError(err);
           else onClose();
         }}
@@ -227,6 +228,7 @@ export function Field({
   onChange,
   type = "text",
   required = true,
+  readOnly = false,
   min,
   max,
 }: {
@@ -235,6 +237,7 @@ export function Field({
   onChange: (s: string) => void;
   type?: string;
   required?: boolean;
+  readOnly?: boolean;
   min?: number;
   max?: number;
 }) {
@@ -245,6 +248,7 @@ export function Field({
         type={type}
         value={value}
         required={required}
+        readOnly={readOnly}
         min={min}
         max={max}
         step={type === "number" ? "any" : undefined}

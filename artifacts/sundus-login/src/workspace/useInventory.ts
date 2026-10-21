@@ -1,60 +1,34 @@
-import { useEffect, useRef, useState } from "react";
-import { type Draft } from "./data";
-import { membersFor } from "./members";
-import { HOUR, inventoryFor, seed, transition, type Command } from "./workflow";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useSundusWorkspace, useSundusWorkspaceCommand, getSundusWorkspaceQueryKey } from "@workspace/api-client-react";
+import { inventoryFor, type State, type Command } from "./workflow";
+import type { Reservation } from "./data";
 
-export function useInventory() {
-  const [state, setState] = useState(() => seed(Date.now()));
-  const stateRef = useRef(state);
-  const offset = useRef(0);
-  const [now, setNow] = useState(Date.now());
-  const run = (command: Command) => {
-    const time = Date.now() + offset.current;
-    const result = transition(stateRef.current, command, time);
-    stateRef.current = result.state;
-    setState(result.state);
-    setNow(time);
-    return result;
+export type CommandResult = { state: State; record?: Reservation; error?: string };
+export type RunCommand = (command: Command) => Promise<CommandResult>;
+export function useInventory(accountId: string) {
+  const mutation = useSundusWorkspaceCommand();
+  const queryKey = [...getSundusWorkspaceQueryKey(), accountId];
+  const query = useSundusWorkspace({ query: { queryKey, refetchInterval: mutation.isPending ? false : 5000, refetchOnWindowFocus: true, retry: false } });
+  const cache = useQueryClient();
+  const [error, setError] = useState("");
+  const state = (query.data?.actor === accountId ? query.data.state : undefined) as State | undefined;
+  const run: RunCommand = async command => {
+    setError("");
+    try {
+      await cache.cancelQueries({ queryKey });
+      const response = await mutation.mutateAsync({ data: { command: command as unknown as Record<string, unknown>, requestId: crypto.randomUUID() } });
+      cache.setQueryData(queryKey, response);
+      return { state: response.state as State, error: response.error, record: response.record as Reservation | undefined };
+    } catch (error) {
+      const message = (error as { data?: { error?: string } }).data?.error;
+      setError(message || "Unable to save. Refresh and retry; no partial transaction was committed.");
+      await query.refetch();
+      return { state: state!, error: "server" };
+    }
   };
-  const runRef = useRef(run);
-  runRef.current = run;
-  useEffect(() => {
-    const tick = () => runRef.current({ kind: "tick" });
-    const interval = window.setInterval(tick, 1000);
-    window.addEventListener("focus", tick);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      clearInterval(interval);
-      window.removeEventListener("focus", tick);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, []);
-  const advance = (hours: number) => {
-    offset.current += hours * HOUR;
-    run({ kind: "tick" });
-  };
-  const commit = (
-    draft: Draft,
-    token: string,
-    offline: boolean,
-    scenario: string,
-    actor: string,
-  ) => {
-    run({ kind: "tick" });
-    if (offline || !navigator.onLine) return { error: "offline" };
-    if (scenario === "error" || scenario === "conflict")
-      return { error: scenario };
-    return run({ kind: "create", draft, token, actor });
-  };
-  return {
-    state,
-    members: membersFor(state),
-    inventory: inventoryFor(state),
-    records: state.records,
-    activities: state.activities,
-    now,
-    advance,
-    run,
-    commit,
-  };
+  return { state, actor: query.data?.actor ?? "", now: query.data?.now ?? Date.now(),
+    inventory: state ? inventoryFor(state) : [], records: state?.records ?? [], activities: state?.activities ?? [],
+    members: state?.members ?? [], run, loading: query.isLoading, failed: query.isError, error,
+    pending: mutation.isPending, refresh: () => query.refetch() };
 }

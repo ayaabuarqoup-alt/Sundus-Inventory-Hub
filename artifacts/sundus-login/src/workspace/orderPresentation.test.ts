@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import React, { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as renderMarkup } from "react-dom/server";
+import { CatalogContext } from "./CatalogContext";
+import { ownerData } from "./ownerLogic";
 import {
   OrderCards,
   OrderDetailSections,
@@ -50,6 +52,9 @@ const state = result.state,
   group = state.groups![0],
   groupLines = state.records.filter((r) => r.groupId === group.id);
 const t = (en: string, _ar: string) => en;
+const renderToStaticMarkup = (node: React.ReactNode) => renderMarkup(
+  createElement(CatalogContext.Provider, { value: ownerData(state) }, node),
+);
 const common = {
   state,
   actor: "agent-lina",
@@ -57,7 +62,7 @@ const common = {
   ar: false,
   now,
   offline: false,
-  run: () => ({ state }),
+  run: async () => ({ state }),
 };
 test("Presentation renders one compact parent card per order, including legacy records, without product tables", () => {
   const html = renderToStaticMarkup(

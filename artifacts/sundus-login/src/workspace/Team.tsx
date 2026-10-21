@@ -47,7 +47,7 @@ const localDay = (time: number) => {
 };
 const userName = (id: string, ar: boolean) =>
   actors.find((a) => a.id === id)?.name[ar ? 1 : 0] ||
-  (ar ? "النظام التجريبي" : "Demo system");
+  (ar ? "النظام" : "System");
 function History({
   entries,
   ar,
@@ -204,7 +204,7 @@ type Props = {
   t: T;
   now: number;
   offline: boolean;
-  run: (c: Command) => { state: State; error?: string };
+  run: import("./useInventory").RunCommand;
 };
 export function Team({
   state,
@@ -278,7 +278,7 @@ export function Team({
       `${Math.floor(minutes / 60)} س ${minutes % 60} د متبقية`,
     );
   };
-  const act = (action: Exclude<Action, "created" | "expired">) => {
+  const act = async (action: Exclude<Action, "created" | "expired">) => {
     if (!detail) return;
     if (actionReasonMissing(action, reason)) {
       setFeedback(
@@ -299,7 +299,7 @@ export function Team({
       )
     )
       return;
-    const result = run({
+    const result = await run({
       kind: "act",
       actor,
       id: detail.id,
@@ -347,8 +347,8 @@ export function Team({
           <summary>{t("Attention thresholds", "حدود المتابعة")}</summary>
           <p className="note">
             {t(
-              "Demo thresholds: expiry within 1h · preparation after 2h Confirmed · dispatch after 3h Preparing. Timed from the latest status change.",
-              "حدود التجربة: انتهاء خلال ساعة · تأخر التجهيز بعد ساعتين من التأكيد · تأخر الإرسال بعد ٣ ساعات من بدء التجهيز. تُحسب من آخر تغيير للحالة.",
+              "Alert thresholds: expiry within 1h · preparation after 2h Confirmed · dispatch after 3h Preparing. Timed from the latest saved status change.",
+              "حدود المتابعة: انتهاء خلال ساعة · تأخر التجهيز بعد ساعتين من التأكيد · تأخر الإرسال بعد ٣ ساعات من بدء التجهيز. تُحسب من آخر تغيير محفوظ للحالة.",
             )}
           </p>
         </details>
@@ -651,25 +651,7 @@ export function Team({
               )}
             </p>
           )}
-          <div className="note form-actions">
-            <strong>
-              {t("Store simulation · demo only", "محاكاة الفرع · تجربة فقط")}
-            </strong>
-            <div className="row form-actions">
-              <button
-                disabled={offline || !eligible(detail, "preparing", now)}
-                onClick={() => act("preparing")}
-              >
-                {t("Demo: mark Preparing", "تجربة: بدء التجهيز")}
-              </button>
-              <button
-                disabled={offline || !eligible(detail, "sent", now)}
-                onClick={() => act("sent")}
-              >
-                {t("Demo: mark Sent", "تجربة: إرسال الطلب")}
-              </button>
-            </div>
-          </div>
+          <p className="note">{t("The assigned branch handles preparation and dispatch.", "الفرع المعيّن يتولى التجهيز والإرسال.")}</p>
           {feedback && (
             <p role="status" className="note">
               {feedback}

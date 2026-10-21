@@ -80,12 +80,14 @@ export function AllocateOrder(
       d.categories.some((c) => c.active && c.name[0] === p.category[0]) &&
       matches(p, search),
   );
-  const distances = mockDistances(city),
-    recommendations = recommendBranches(stockState, city, requested).filter(
+  // No routing service is configured; do not invent customer distances.
+  const routingCity = "";
+  const distances = mockDistances(routingCity),
+    recommendations = recommendBranches(stockState, routingCity, requested).filter(
       (r) => p.scope === undefined || r.store === p.scope,
     ),
     nearest = recommendations.find((r) => r.eligible);
-  const proposal = proposeAllocations(stockState, city, requested, p.scope);
+  const proposal = proposeAllocations(stockState, routingCity, requested, p.scope);
   const proposalKey = JSON.stringify(proposal.allocations);
   useEffect(() => {
     if (!auto || !proposal.known) return;
@@ -151,7 +153,7 @@ export function AllocateOrder(
       .filter((a) => a.product === product)
       .reduce((sum, a) => sum + a.quantity * unitPrice(a.product, a.store), 0);
   const total = requested.reduce((sum, r) => sum + subtotal(r.product), 0);
-  const submit = (mode: "Reserved" | "Confirmed") => {
+  const submit = async (mode: "Reserved" | "Confirmed") => {
     if (error) {
       setFeedback(error);
       return;
@@ -164,7 +166,7 @@ export function AllocateOrder(
       setFeedback(p.scenario === "conflict" ? "stock" : "error");
       return;
     }
-    const result = run(
+    const result = await run(
       p.edit
         ? {
             ...command,
@@ -200,8 +202,8 @@ export function AllocateOrder(
       "الطلب لم يعد قابلاً للتعديل أو التوزيع خارج صلاحيتك. لم يُحفظ شيء.",
     ),
     customer: t(
-      "Enter the customer name, fictional contact and city / area.",
-      "أدخل اسم الزبون وبيانات تواصل وهمية والمدينة / المنطقة.",
+      "Enter the customer name, contact and city / area.",
+      "أدخل اسم الزبون وبيانات التواصل والمدينة / المنطقة.",
     ),
     request: t(
       "Choose at least one active product with a positive whole requested quantity.",
@@ -330,8 +332,8 @@ export function AllocateOrder(
       )}
       <p className="note">
         {t(
-          "Mock suggestions use available stock and fictional distances, never live routing. Review or override them. Nothing changes until final save.",
-          "تستخدم الاقتراحات المخزون المتاح ومسافات وهمية وليست مسارات حقيقية. راجعها أو عدّلها. لا يتغير شيء قبل الحفظ النهائي.",
+          "Review live stock and allocate branches manually. No routing service is configured. Nothing changes until the server confirms your final save.",
+          "راجع المخزون المباشر ووزّع الفروع يدوياً. لا توجد خدمة مسارات مهيأة. لا يتغير شيء حتى يؤكد الخادم الحفظ النهائي.",
         )}
       </p>
       {p.edit && (
@@ -361,7 +363,7 @@ export function AllocateOrder(
               }}
             />
             <Field
-              label={t("Fictional contact", "تواصل وهمي")}
+              label={t("Customer contact", "تواصل الزبون")}
               value={contact}
               onChange={(v) => {
                 setContact(v);
@@ -607,14 +609,14 @@ export function AllocateOrder(
           <details className="cart-recommendation">
             <summary>
               {t(
-                "Why this branch? · mock distances",
-                "لماذا هذا الفرع؟ · مسافات تجريبية",
+                "Branch selection · manual allocation",
+                "اختيار الفرع · توزيع يدوي",
               )}
             </summary>
             <strong>
               {t(
-                "Fictional distances · no live routing",
-                "مسافات وهمية · لا مسارات حية",
+                "No routing service is configured",
+                "لا توجد خدمة مسارات مهيأة",
               )}
             </strong>
             <p>
@@ -625,8 +627,8 @@ export function AllocateOrder(
                   )
                 : !distances
                   ? t(
-                      "No mock distances for this area. Allocate manually; no location is inferred.",
-                      "لا توجد مسافات تجريبية لهذه المنطقة. وزّع يدوياً؛ لا يُستنتج الموقع.",
+                      "Allocate manually; no customer location or distance is inferred.",
+                      "وزّع يدوياً؛ لا يُستنتج موقع الزبون أو المسافات.",
                     )
                   : nearest
                     ? `${t("Nearest branch that can fulfill the full cart", "أقرب فرع يلبي السلة كاملة")}: ${d.stores[nearest.store].name[ar ? 1 : 0]} · ${nearest.km} ${t("demo km", "كم تجريبي")}`
@@ -656,8 +658,8 @@ export function AllocateOrder(
             <details>
               <summary>
                 {t(
-                  "Mock distances & how this works",
-                  "المسافات التجريبية وطريقة العمل",
+                  "Routing availability",
+                  "توفر خدمة المسارات",
                 )}
               </summary>
               <p>
@@ -688,8 +690,8 @@ export function AllocateOrder(
           {city && !distances && (
             <p className="muted">
               {t(
-                "No demo distances for this area. Choose allocations manually.",
-                "لا توجد مسافات تجريبية لهذه المنطقة. اختر التوزيع يدوياً.",
+                "No distance service is configured. Choose allocations manually.",
+                "لا توجد خدمة مسافات مهيأة. اختر التوزيع يدوياً.",
               )}
             </p>
           )}

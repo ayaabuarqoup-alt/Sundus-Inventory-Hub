@@ -4,7 +4,7 @@ import { pool, secretToken, tokenHash, type PoolClient } from "@workspace/db";
 import type { Person } from "@workspace/api-zod";
 
 export type Client = PoolClient;
-export type Account = Person & { pin_hash: string; store_id: string | null };
+export type Account = Person & { pin_hash: string; store_id: string | null; legacy_user_id: number | null };
 export class AuthError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -23,9 +23,10 @@ export function sessionHash(req: Request) {
   return typeof raw === "string" && /^[A-Za-z0-9_-]{43}$/.test(raw) ? tokenHash(raw) : "";
 }
 export async function account(db: Client, req: Request, required = true) {
-  const result = await db.query<Account>(`SELECT a.* FROM sundus_auth_accounts a
+  const result = await db.query<Account>(`SELECT a.*,u.full_name AS name,u.role,u.store_id::text AS store_id,u.pin_hash
+    FROM sundus_auth_accounts a JOIN app_users u ON u.user_id=a.legacy_user_id
     JOIN sundus_auth_sessions s ON s.user_id=a.id
-    WHERE s.token_hash=$1 AND s.expires_at>now() AND a.active FOR UPDATE OF a,s`, [sessionHash(req)]);
+    WHERE s.token_hash=$1 AND s.expires_at>now() AND a.active AND u.active FOR UPDATE OF a,s,u`, [sessionHash(req)]);
   const user = result.rows[0];
   if (!user && required) fail(401, "Please sign in again.");
   return user;
@@ -62,12 +63,13 @@ export async function assignment(db: Client, role: string, storeId?: string | nu
 }
 export async function issueLink(db: Client, target: {name: string; identifier: string; role: string; store_id: string | null; team: string | null},
   creator: string | null, userId: string | null = null) {
+  if (!userId) fail(403, "Fixed accounts only. Account creation is disabled.");
   const token = secretToken();
   await db.query("UPDATE sundus_auth_links SET revoked_at=now() WHERE identifier=$1 AND consumed_at IS NULL AND revoked_at IS NULL", [target.identifier]);
   await db.query(`INSERT INTO sundus_auth_links(id,token_hash,kind,name,identifier,role,store_id,team,user_id,created_by,expires_at)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,now()+interval '48 hours')`,
   [randomUUID(), tokenHash(token), userId ? "reset" : "invite", target.name, target.identifier, target.role, target.store_id, target.team, userId, creator]);
-  return { message: "Copy this link now and deliver it privately. No message has been sent.", fragment: `#invite=${token}` };
+  return { message: "Copy this reset link now and deliver it privately. No message has been sent.", fragment: `#reset=${token}` };
 }
 // Persistent pre-verification charging prevents parallel guesses from bypassing limits.
 // Store only hashes of account identifiers/IPs. Blocked attempts do not extend the lock.

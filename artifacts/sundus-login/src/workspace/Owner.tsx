@@ -31,8 +31,8 @@ function OwnerSettings(p: OwnerProps) {
       <h2>{t("System Settings", "إعدادات النظام")}</h2>
       <p className="note">
         {t(
-          "Mock preferences only. No notifications are sent. Changes reset on page reload.",
-          "تفضيلات تجريبية فقط. لا تُرسل إشعارات. تُصفّر التغييرات عند إعادة تحميل الصفحة.",
+          "Preferences are saved to the database. Notification delivery is not configured; no messages are sent.",
+          "تُحفظ التفضيلات في قاعدة البيانات. خدمة إرسال الإشعارات غير مهيأة؛ لا تُرسل رسائل.",
         )}
       </p>
       <form
@@ -63,7 +63,7 @@ function OwnerSettings(p: OwnerProps) {
           )}
         </p>
         <label>
-          {t("Demo notification preferences", "تفضيلات الإشعارات التجريبية")}
+          {t("Notification preferences (delivery unavailable)", "تفضيلات الإشعارات (الإرسال غير متاح)")}
           <select
             value={String(notifications)}
             onChange={(e) => setNotifications(e.target.value === "true")}
@@ -97,8 +97,8 @@ function OwnerSettings(p: OwnerProps) {
           t={t}
           offline={offline}
           onClose={() => setReview(false)}
-          onSave={() =>
-            run({
+          onSave={async () =>
+            (await run({
               kind: "owner",
               actor,
               token,
@@ -106,7 +106,7 @@ function OwnerSettings(p: OwnerProps) {
               duration: Number(duration),
               notifications,
               reason,
-            }).error
+            })).error
           }
           review={
             <>

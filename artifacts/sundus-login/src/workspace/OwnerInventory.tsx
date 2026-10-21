@@ -64,8 +64,8 @@ export function OwnerInventory(p: OwnerProps) {
       )}
       <p className="muted">
         {t(
-          "Available = physical on hand − reserved. Negative availability is a real shortage in this demo, not hidden stock.",
-          "المتاح = الفعلي − المحجوز. المتاح السالب عجز فعلي في التجربة، وليس مخزوناً مخفياً.",
+          "Available = physical on hand − reserved. Negative availability indicates a recorded physical shortage.",
+          "المتاح = الفعلي − المحجوز. المتاح السالب يدل على عجز فعلي مسجل.",
         )}
       </p>
       <div className="reservation-filters">
@@ -281,8 +281,8 @@ export function OwnerInventory(p: OwnerProps) {
           t={t}
           offline={offline}
           onClose={() => setEdit(null)}
-          onSave={() =>
-            run({
+          onSave={async () =>
+            (await run({
               kind: "owner",
               action: "movement",
               actor,
@@ -293,7 +293,7 @@ export function OwnerInventory(p: OwnerProps) {
               movement: edit.type,
               quantity: Number(edit.quantity),
               expected: edit.before,
-            }).error
+            })).error
           }
           review={
             <>
@@ -387,23 +387,23 @@ export function OwnerInventory(p: OwnerProps) {
           t={t}
           offline={offline}
           onClose={() => setResolution(null)}
-          onSave={() =>
+          onSave={async () =>
             resolution.cancel
-              ? run({
+              ? (await run({
                   kind: "act",
                   actor,
                   id: resolution.id,
                   action: "cancelled",
                   reason: resolution.reason,
-                }).error
-              : run({
+                })).error
+              : (await run({
                   kind: "owner",
                   actor,
                   token: resolution.token,
                   action: "keep",
                   id: resolution.id,
                   reason: resolution.reason,
-                }).error
+                })).error
           }
           review={
             <>

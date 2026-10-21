@@ -22,8 +22,8 @@ export function BranchWorkspace(p: OwnerProps) {
     return (
       <p className="note warning">
         {p.t(
-          "No assigned branch. Ask the Owner to update this demo account.",
-          "لا يوجد فرع مُعيّن. اطلب من المالك تحديث هذا الحساب التجريبي.",
+          "No assigned branch. Ask the Owner to update your account.",
+          "لا يوجد فرع مُعيّن. اطلب من المالك تحديث حسابك.",
         )}
       </p>
     );
@@ -36,7 +36,7 @@ export function BranchWorkspace(p: OwnerProps) {
     blockedConfirmation: state.records
       .filter((r) => approvalMissing(r, p.state.groups))
       .map((r) => r.id),
-    run: (c) => {
+    run: async (c) => {
       if (scope !== undefined && !commandInScope(p.state, c, scope))
         return { state: p.state, error: "permission" };
       return p.run(c);

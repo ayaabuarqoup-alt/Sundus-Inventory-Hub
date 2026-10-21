@@ -52,7 +52,7 @@ export function OrderCancelControl(
   const content = (
     <form
       className="order-cancel-form"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         if (
           p.offline ||
@@ -61,7 +61,7 @@ export function OrderCancelControl(
           !lines.some((r) => r.id === selected)
         )
           return;
-        const result = p.run({
+        const result = await p.run({
           kind: "act",
           actor: p.actor,
           id: selected,

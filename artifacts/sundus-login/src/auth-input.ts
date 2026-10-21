@@ -3,11 +3,11 @@ export function invitationTokenFromLink(value: string): string | null {
   try {
     const url = new URL(value.trim());
     if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    const token = new URLSearchParams(url.hash.slice(1)).get("invite");
+    const token = new URLSearchParams(url.hash.slice(1)).get("reset");
     return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
   } catch { return null; }
 }
 
 export function pinPairValid(pin: string, confirm: string): boolean {
-  return /^[0-9]{4}$/.test(pin) && pin === confirm;
+  return /^[0-9]{6}$/.test(pin) && pin === confirm;
 }

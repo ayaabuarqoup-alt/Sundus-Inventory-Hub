@@ -1,10 +1,9 @@
 import { Router, type Request, type Response } from "express";
 import cookieParser from "cookie-parser";
-import { randomUUID } from "node:crypto";
 import { pool, hashPin, verifyPin, normalizeIdentifier, tokenHash } from "@workspace/db";
 import {
   SundusLoginBody, SundusValidateLinkBody, SundusAcceptLinkBody, SundusChangePinBody,
-  SundusInviteBody, SundusInvitationActionBody, SundusUserActionBody,
+  SundusUserActionBody,
   SundusAccountResponse, SundusAccessResponse, SundusValidateLinkResponse,
 } from "@workspace/api-zod";
 import { AuthError, fail, transaction, account, publicPerson, sessionHash, cookieOptions,
@@ -12,6 +11,12 @@ import { AuthError, fail, transaction, account, publicPerson, sessionHash, cooki
 
 const router = Router();
 router.use(cookieParser());
+router.use((req, res, next) => {
+  if (req.path === "/invitations" || req.path === "/invitations/action") {
+    res.status(403).json({ error: "Fixed accounts only. Account creation and invitations are disabled." }); return;
+  }
+  next();
+});
 router.use((req, res, next) => {
   res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" });
   if (req.method !== "GET") {
@@ -30,7 +35,7 @@ function route(method: "get" | "post", path: string, fn: (req: Request, res: Res
     try { await fn(req, res); }
     catch (e) {
       if (e instanceof AuthError) { res.status(e.status).json({ error: e.message }); return; }
-      if (e instanceof Error && e.name === "ZodError") { res.status(400).json({ error: "Check the required fields and use a four-digit PIN." }); return; }
+      if (e instanceof Error && e.name === "ZodError") { res.status(400).json({ error: "Check the required fields and use a six-digit PIN." }); return; }
       // Never serialize errors: database details may contain secret-bearing parameters.
       req.log.error("Sundus authentication request failed");
       res.status(500).json({ error: "Unable to complete this request. Please try again or contact your manager." });
@@ -43,7 +48,7 @@ function identifier(value: string) {
 async function validLink(db: Client, token: string) {
   const { rows: [link] } = await db.query(`SELECT * FROM sundus_auth_links WHERE token_hash=$1
     AND expires_at>now() AND consumed_at IS NULL AND revoked_at IS NULL FOR UPDATE`, [tokenHash(token)]);
-  if (!link) fail(400, "This link is invalid or expired. Ask your manager for a new link.");
+  if (!link || link.kind !== "reset" || !link.user_id) fail(400, "This reset link is invalid or expired. Ask your manager for a new link.");
   if (link.created_by) {
     const { rows: [creator] } = await db.query<Account>("SELECT * FROM sundus_auth_accounts WHERE id=$1 AND active FOR SHARE", [link.created_by]);
     if (!creator || !manages(creator, link)) fail(400, "This link is invalid or expired. Ask your manager for a new link.");
@@ -59,9 +64,10 @@ route("post", "/login", async (req, res) => {
   const id = identifier(body.identifier);
   await throttle(req, id);
   const setCookie = await transaction(async db => {
-    const { rows: [user] } = await db.query<Account>("SELECT * FROM sundus_auth_accounts WHERE identifier=$1 FOR UPDATE", [id]);
+    const { rows: [user] } = await db.query<Account>(`SELECT a.*,u.pin_hash,(a.active AND u.active) AS active
+      FROM sundus_auth_accounts a JOIN app_users u ON u.user_id=a.legacy_user_id WHERE a.identifier=$1 FOR UPDATE OF a,u`, [id]);
     const correct = await verifyPin(body.pin, user?.pin_hash || "");
-    if (!user || !correct || !user.active) fail(401, "Unable to verify. Check your details or contact your manager.");
+    if (!user || !correct || !user.active || !user.legacy_user_id) fail(401, "Unable to verify. Check your details or contact your manager.");
     await db.query("DELETE FROM sundus_auth_attempts WHERE key=$1", [`account:${tokenHash(id)}`]);
     return issueSession(db, req, res, user.id);
   });
@@ -90,12 +96,10 @@ route("post", "/link/accept", async (req, res) => {
       const { rows: [target] } = await db.query<Account>("SELECT * FROM sundus_auth_accounts WHERE id=$1 FOR UPDATE", [link.user_id]);
       if (!target?.active || target.role !== link.role || target.store_id !== link.store_id || target.team !== link.team) fail(400, "This link is invalid or expired. Ask your manager for a new link.");
       await db.query("UPDATE sundus_auth_accounts SET pin_hash=$2 WHERE id=$1", [target.id, pinHash]);
+      await db.query("UPDATE app_users SET pin_hash=$2 WHERE user_id=$1", [target.legacy_user_id, pinHash]);
       await db.query("DELETE FROM sundus_auth_sessions WHERE user_id=$1", [target.id]);
     } else {
-      if ((await db.query("SELECT 1 FROM sundus_auth_accounts WHERE identifier=$1", [link.identifier])).rowCount) fail(400, "This link is invalid or expired. Ask your manager for a new link.");
-      await assignment(db, link.role, link.store_id, link.team);
-      await db.query(`INSERT INTO sundus_auth_accounts(id,name,identifier,role,store_id,team,pin_hash)
-        VALUES($1,$2,$3,$4,$5,$6,$7)`, [randomUUID(), link.name, link.identifier, link.role, link.store_id, link.team, pinHash]);
+      fail(403, "Account creation is disabled.");
     }
     await db.query("UPDATE sundus_auth_links SET consumed_at=now() WHERE id=$1", [link.id]);
     await db.query("DELETE FROM sundus_auth_attempts WHERE key=$1", [`account:${tokenHash(link.identifier)}`]);
@@ -112,7 +116,9 @@ route("post", "/pin", async (req, res) => {
   await transaction(async db => {
     const user = (await account(db, req))!;
     if (!await verifyPin(body.currentPin, user.pin_hash)) fail(401, "Unable to verify. Check your details or contact your manager.");
-    await db.query("UPDATE sundus_auth_accounts SET pin_hash=$2 WHERE id=$1", [user.id, await hashPin(body.pin)]);
+    const updatedHash = await hashPin(body.pin);
+    await db.query("UPDATE sundus_auth_accounts SET pin_hash=$2 WHERE id=$1", [user.id, updatedHash]);
+    await db.query("UPDATE app_users SET pin_hash=$2 WHERE user_id=$1", [user.legacy_user_id, updatedHash]);
     await db.query("DELETE FROM sundus_auth_sessions WHERE user_id=$1 AND token_hash<>$2", [user.id, sessionHash(req)]);
     await db.query("UPDATE sundus_auth_links SET revoked_at=now() WHERE user_id=$1 AND consumed_at IS NULL", [user.id]);
   });
@@ -133,44 +139,6 @@ route("get", "/access", async (req, res) => {
   });
   res.json(SundusAccessResponse.parse(result));
 });
-route("post", "/invitations", async (req, res) => {
-  const body = SundusInviteBody.parse(req.body);
-  const id = identifier(body.identifier);
-  const result = await transaction(async db => {
-    const actor = (await account(db, req))!; manager(actor);
-    const target = { name: body.name.trim(), identifier: id, role: body.role, ...await assignment(db, body.role, body.storeId, body.team) };
-    if (!target.name) fail(400, "Enter a name.");
-    if (!manages(actor, target)) fail(403, "Access not permitted.");
-    await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [id]);
-    if ((await db.query("SELECT 1 FROM sundus_auth_accounts WHERE identifier=$1", [id])).rowCount) fail(409, "This account already exists. Use its reset action.");
-    const pending = await db.query("SELECT role,store_id,team FROM sundus_auth_links WHERE identifier=$1 AND revoked_at IS NULL AND consumed_at IS NULL AND expires_at>now()", [id]);
-    if (pending.rows.some(link => !manages(actor, link))) fail(403, "Access not permitted.");
-    return issueLink(db, target, actor.id);
-  });
-  res.json(result);
-});
-route("post", "/invitations/action", async (req, res) => {
-  const body = SundusInvitationActionBody.parse(req.body);
-  const result = await transaction(async db => {
-    const actor = (await account(db, req))!; manager(actor);
-    const { rows: [link] } = await db.query("SELECT * FROM sundus_auth_links WHERE id=$1 FOR UPDATE", [body.id]);
-    if (!link || !manages(actor, link)) fail(403, "Access not permitted.");
-    if (link.consumed_at) fail(409, "This link has already been accepted.");
-    if (body.action === "revoke") {
-      await db.query("UPDATE sundus_auth_links SET revoked_at=now() WHERE id=$1", [link.id]);
-      return { message: "Link revoked." };
-    }
-    await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [link.identifier]);
-    if (link.user_id) {
-      const { rows: [target] } = await db.query<Account>("SELECT * FROM sundus_auth_accounts WHERE id=$1 FOR UPDATE", [link.user_id]);
-      if (!target?.active || !manages(actor, target)) fail(403, "Access not permitted.");
-      return issueLink(db, target, actor.id, target.id);
-    }
-    if ((await db.query("SELECT 1 FROM sundus_auth_accounts WHERE identifier=$1", [link.identifier])).rowCount) fail(409, "This account already exists. Use its reset action.");
-    return issueLink(db, link, actor.id);
-  });
-  res.json(result);
-});
 route("post", "/users/action", async (req, res) => {
   const body = SundusUserActionBody.parse(req.body);
   const result = await transaction(async db => {
@@ -187,8 +155,10 @@ route("post", "/users/action", async (req, res) => {
       if (!body.role) fail(400, "Choose a role.");
       const assigned = await assignment(db, body.role!, body.storeId, body.team);
       await db.query("UPDATE sundus_auth_accounts SET role=$2,store_id=$3,team=$4 WHERE id=$1", [target.id, body.role, assigned.store_id, assigned.team]);
+      await db.query("UPDATE app_users SET role=$2,store_id=$3 WHERE user_id=$1", [target.legacy_user_id, body.role, assigned.store_id ? Number(assigned.store_id) : null]);
     } else {
       await db.query("UPDATE sundus_auth_accounts SET active=$2 WHERE id=$1", [target.id, body.action === "activate"]);
+      await db.query("UPDATE app_users SET active=$2 WHERE user_id=$1", [target.legacy_user_id, body.action === "activate"]);
     }
     await db.query("DELETE FROM sundus_auth_sessions WHERE user_id=$1", [target.id]);
     await db.query("UPDATE sundus_auth_links SET revoked_at=now() WHERE (user_id=$1 OR created_by=$1) AND consumed_at IS NULL", [target.id]);

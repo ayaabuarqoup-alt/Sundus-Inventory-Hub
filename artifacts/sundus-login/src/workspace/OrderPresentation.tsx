@@ -47,7 +47,8 @@ export function OrderCards({ records, t, ar, controls, onSelect }: Props) {
                   : t(...statusNames[status])}
               </span>
             </div>
-            <h3>{first.draft.name}</h3>
+            <h3>{first.draft.name || t("Customer not recorded", "اسم الزبون غير مسجل")}</h3>
+            {first.historical && <small>{t("Imported history · read-only · monetary values estimated", "سجل مستورد · للقراءة فقط · قيم مالية تقديرية")}</small>}
             <div className="order-card-meta">
               <span>
                 {t("Created", "أُنشئ")}{" "}

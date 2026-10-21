@@ -4,145 +4,200 @@ import { randomUUID, randomInt } from "node:crypto";
 import request from "supertest";
 import app from "../src/app";
 import { pool, hashPin, tokenHash, secretToken } from "@workspace/db";
+import { editVersion } from "@workspace/sundus-domain/orderEditing";
+import type { State } from "@workspace/sundus-domain/workflow";
 
-// Real HTTP handlers + real development DB. Never mutate pre-existing records.
-test("invitation-only auth: lifecycle, locks, CSRF, scope and concurrency", async () => {
-  const prefix = `auth-test-${randomUUID()}`;
-  const fixtureIds: string[] = [];
-  const identifiers: string[] = [];
-  const ips: string[] = [];
-  let ipIndex = 1;
-  const ipBlock = randomInt(1, 250);
-  const nextIp = () => { const ip = `198.18.${ipBlock}.${ipIndex++}`; ips.push(ip); return ip; };
-  const origin = "https://sundus-test.invalid";
-  const post = (path: string, data: object = {}, cookie = "", ip = nextIp()) =>
-    request(app).post(`/api/sundus-auth${path}`).set("Host", "sundus-test.invalid")
-      .set("Origin", origin).set("X-Forwarded-Proto", "https").set("X-Forwarded-For", ip)
-      .set("X-Sundus-Request", "1").set("Cookie", cookie).send(data);
-  const get = (path: string, cookie = "") => request(app).get(`/api/sundus-auth${path}`).set("Cookie", cookie);
-  const cookies = (response: request.Response) => {
-    const list = response.headers["set-cookie"] as unknown as string[];
-    assert.ok(list?.length, "session cookie issued");
-    const cookie = list[0];
-    assert.ok(cookie.includes("HttpOnly") && cookie.includes("Secure") && cookie.includes("SameSite=Lax"), "hardened cookie");
-    return cookie.split(";")[0];
+test("fixed six-digit auth and live relational workspace: atomicity, scopes, reloads, history and recovery", async () => {
+  const prefix = `live-test-${randomUUID()}`, base = randomInt(1000000, 9000000);
+  const fixtureUsers: number[] = [], authIds: string[] = [], identifiers: string[] = [], ips: string[] = [];
+  const storeIds = [base, base + 1], itemIds = [base, base + 1];
+  const category = prefix;
+  const pin = "908172"; // Disposable test-only credential; never a seeded user's PIN.
+  const ip = () => { const value = `2001:db8:${base.toString(16).slice(0,4)}::${(ips.length + 1).toString(16)}`; ips.push(value); return value; };
+  const post = (path: string, data: object, cookie = "", address = ip()) => request(app).post(`/api${path}`)
+    .set("Host","sundus-test.invalid").set("Origin","https://sundus-test.invalid").set("X-Forwarded-Proto","https")
+    .set("X-Forwarded-For",address).set("X-Sundus-Request","1").set("Cookie",cookie).send(data);
+  const get = (path: string, cookie = "") => request(app).get(`/api${path}`).set("Cookie",cookie);
+  const command = (cookie: string, value: object, requestId = randomUUID()) => post("/sundus-workspace/command",{command:value,requestId},cookie);
+  const snapshot = async (cookie: string) => { const result = await get("/sundus-workspace",cookie); assert.equal(result.status,200,"workspace query succeeds"); return result.body as {state:State;actor:string;revision:number}; };
+  const cookieOf = (response: request.Response) => {
+    const raw = (response.headers["set-cookie"] as unknown as string[])[0];
+    assert.ok(raw.includes("HttpOnly") && raw.includes("Secure") && raw.includes("SameSite=Lax"),"hardened cookie");
+    return raw.split(";")[0];
   };
-  const newIdentifier = () => { const id = `${prefix}-${identifiers.length}@example.invalid`; identifiers.push(id); return id; };
-  const baseline = async () => (await pool.query("SELECT (SELECT count(*)::int FROM stores) stores,(SELECT count(*)::int FROM items) items,(SELECT count(*)::int FROM app_users) app_users")).rows[0];
-  const before = await baseline();
-  const stores = (await pool.query("SELECT store_id::text AS id FROM stores ORDER BY store_id")).rows;
-  assert.ok(stores.length >= 2, "existing stores are available read-only");
-  const seed = async (role: string, store: string | null = null, team: string | null = null) => {
-    const id = randomUUID(); fixtureIds.push(id); const identifier = newIdentifier();
-    await pool.query(`INSERT INTO sundus_auth_accounts(id,name,identifier,role,store_id,team,pin_hash)
-      VALUES($1,$2,$3,$4,$5,$6,$7)`, [id, "Disposable test fixture", identifier, role, store, team, await hashPin("1937")]);
-    return { id, identifier };
+  const login = async (identifier: string, credential = pin, cookie = "") => {
+    const response = await post("/sundus-auth/login",{identifier,pin:credential},cookie);
+    assert.equal(response.status,200,"disposable account login succeeds"); return cookieOf(response);
   };
-  const login = async (identifier: string) => { const result = await post("/login", { identifier, pin: "1937" }); assert.equal(result.status, 200, "fixture login"); return cookies(result); };
-  const tokenFrom = (response: request.Response) => {
-    assert.equal(response.status, 200, "link issuance");
-    assert.ok(typeof response.body.fragment === "string", "secret returned once");
-    return response.body.fragment.slice("#invite=".length) as string;
+  const seed = async (role: string, store: number | null = null) => {
+    const legacy = base + fixtureUsers.length, id = randomUUID(), identifier = `${prefix}-${fixtureUsers.length}@example.invalid`;
+    fixtureUsers.push(legacy); authIds.push(id); identifiers.push(identifier);
+    const hash = await hashPin(pin);
+    await pool.query("INSERT INTO app_users(user_id,full_name,email,pin_hash,role,store_id) VALUES($1,$2,$3,$4,$5,$6)",[legacy,prefix,identifier,hash,role,store]);
+    await pool.query("INSERT INTO sundus_auth_accounts(id,name,identifier,pin_hash,role,store_id,team,legacy_user_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
+      [id,prefix,identifier,hash,role,store===null?null:String(store),role.startsWith("online_")?prefix:null,legacy]);
+    return {id,legacy,identifier};
   };
+  const original = (await pool.query("SELECT (SELECT count(*) FROM stores WHERE store_id<1000000) stores,(SELECT count(*) FROM items WHERE item_id<1000000) items,(SELECT count(*) FROM sales_orders) sales,(SELECT count(*) FROM app_users WHERE user_id BETWEEN 1 AND 7) users")).rows[0];
+  let domainStores:number[] = [], domainProducts:number[] = [];
   try {
-    assert.equal((await get("/account")).body.user, null);
-    assert.equal((await get("/access")).status, 401);
-    const owner = await seed("owner");
-    const secondOwner = await seed("owner");
-    const manager = await seed("store_manager", stores[0].id);
-    const lead = await seed("online_lead", null, prefix);
-    const staff = await seed("store_staff", stores[0].id);
-    const outsider = await seed("store_staff", stores[1].id);
-    const agent = await seed("online_agent", null, prefix);
-    const ownerCookie = await login(owner.identifier);
-    const owner2Cookie = await login(secondOwner.identifier);
-    const managerCookie = await login(manager.identifier);
-    const leadCookie = await login(lead.identifier);
-    const staffCookie = await login(staff.identifier);
-    const agentCookie = await login(agent.identifier);
-    assert.equal((await get("/access", staffCookie)).status, 403);
-    assert.equal((await get("/access", agentCookie)).status, 403);
-    assert.equal((await post("/logout", {}, ownerCookie).set("Origin", "https://evil.invalid")).status, 403);
-    assert.equal((await post("/logout", {}, ownerCookie).unset("X-Sundus-Request")).status, 403);
-    assert.equal((await post("/logout", {}, ownerCookie).unset("Origin")).status, 403);
-    assert.equal((await post("/login", { identifier: owner.identifier, pin: "12345" })).status, 400);
-    assert.equal((await post("/users/action", { id: owner.id, action: "deactivate" }, ownerCookie)).status, 403);
-    assert.equal((await post("/users/action", { id: owner.id, action: "role", role: "store_staff", storeId: stores[0].id }, ownerCookie)).status, 403);
-    assert.equal((await post("/users/action", { id: outsider.id, action: "reset" }, managerCookie)).status, 403);
-    assert.equal((await post("/users/action", { id: staff.id, action: "deactivate" }, managerCookie)).status, 403);
-    assert.equal((await post("/users/action", { id: staff.id, action: "reset" }, leadCookie)).status, 403);
-    const scope = await get("/access", managerCookie);
-    assert.equal(scope.status, 200);
-    assert.ok(scope.body.users.every((u: { role: string; storeId: string }) => u.role === "store_staff" && u.storeId === stores[0].id), "store scope");
-    const teamScope = await get("/access", leadCookie);
-    assert.ok(teamScope.body.users.every((u: { role: string; team: string }) => u.role === "online_agent" && u.team === prefix), "online scope");
-    const invitedId = newIdentifier();
-    const inviteData = { name: "Disposable invited fixture", identifier: invitedId, role: "store_staff", storeId: stores[0].id };
-    assert.equal((await post("/invitations", { ...inviteData, role: "owner" }, managerCookie)).status, 403);
-    assert.equal((await post("/invitations", { ...inviteData, storeId: stores[1].id }, managerCookie)).status, 403);
-    const token = tokenFrom(await post("/invitations", inviteData, managerCookie));
-    const valid = await post("/link/validate", { token });
-    assert.equal(valid.status, 200); assert.equal(valid.body.identifier, invitedId);
-    const invalid = await post("/link/validate", { token: secretToken() });
-    assert.equal(invalid.status, 400); assert.ok(!invalid.body.identifier && !invalid.body.name, "invalid secret reveals no details");
-    assert.equal((await post("/link/accept", { token, pin: "1937", confirm: "0000" })).status, 400);
-    const accepted = await Promise.all([post("/link/accept", { token, pin: "1937", confirm: "1937" }), post("/link/accept", { token, pin: "1937", confirm: "1937" })]);
-    assert.deepEqual(accepted.map(r => r.status).sort(), [200, 400], "exactly one concurrent redemption succeeds");
-    assert.equal((await post("/link/validate", { token })).status, 400);
-    const invitedCookie = await login(invitedId);
-    const invitedCookie2 = await login(invitedId);
-    // Rotation revokes the token presented at login.
-    const rotation = await post("/login", { identifier: invitedId, pin: "1937" }, invitedCookie);
-    assert.equal(rotation.status, 200);
-    assert.equal((await get("/account", invitedCookie)).body.user, null);
-    const rotatedCookie = cookies(rotation);
-    assert.equal((await post("/pin", { currentPin: "1937", pin: "7391", confirm: "7391" }, rotatedCookie)).status, 200);
-    assert.equal((await get("/account", invitedCookie2)).body.user, null);
-    assert.ok((await get("/account", rotatedCookie)).body.user, "current session retained");
-    const invitedUser = (await pool.query("SELECT id FROM sundus_auth_accounts WHERE identifier=$1", [invitedId])).rows[0];
-    const resetToken = tokenFrom(await post("/users/action", { id: invitedUser.id, action: "reset" }, managerCookie));
-    assert.equal((await get("/account", rotatedCookie)).body.user, null, "reset issuance revokes sessions");
-    assert.equal((await post("/link/accept", { token: resetToken, pin: "1937", confirm: "1937" })).status, 200);
-    assert.equal((await post("/link/accept", { token: resetToken, pin: "1937", confirm: "1937" })).status, 400);
-    const finalCookie = await login(invitedId);
-    assert.equal((await post("/logout", {}, finalCookie)).status, 200);
-    assert.equal((await get("/account", finalCookie)).body.user, null);
-    // Expiry and revocation.
-    const expiredId = newIdentifier();
-    const expToken = tokenFrom(await post("/invitations", { ...inviteData, identifier: expiredId }, ownerCookie));
-    await pool.query("UPDATE sundus_auth_links SET expires_at=now()-interval '1 second' WHERE token_hash=$1", [tokenHash(expToken)]);
-    assert.equal((await post("/link/accept", { token: expToken, pin: "1937", confirm: "1937" })).status, 400);
-    const expiredLink = (await pool.query("SELECT id FROM sundus_auth_links WHERE token_hash=$1", [tokenHash(expToken)])).rows[0];
-    const reissued = tokenFrom(await post("/invitations/action", { id: expiredLink.id, action: "reissue" }, ownerCookie));
-    const replacement = (await pool.query("SELECT id FROM sundus_auth_links WHERE token_hash=$1", [tokenHash(reissued)])).rows[0];
-    assert.equal((await post("/invitations/action", { id: replacement.id, action: "revoke" }, managerCookie)).status, 200);
-    assert.equal((await post("/link/validate", { token: reissued })).status, 400);
-    // Owners may manage other owners; deactivation invalidates their sessions.
-    assert.equal((await post("/users/action", { id: secondOwner.id, action: "deactivate" }, ownerCookie)).status, 200);
-    assert.equal((await get("/account", owner2Cookie)).body.user, null);
-    assert.equal((await post("/users/action", { id: secondOwner.id, action: "activate" }, ownerCookie)).status, 200);
-    // Session expiry.
-    const expiryCookie = await login(outsider.identifier);
-    await pool.query("UPDATE sundus_auth_sessions SET expires_at=now()-interval '1 second' WHERE user_id=$1", [outsider.id]);
-    assert.equal((await get("/account", expiryCookie)).body.user, null);
-    // Account lock persists across distinct IPs and correct PINs.
-    for (let i = 0; i < 5; i++) assert.equal((await post("/login", { identifier: outsider.identifier, pin: "0000" })).status, 401);
-    assert.equal((await post("/login", { identifier: outsider.identifier, pin: "1937" })).status, 429);
-    const attemptKey = `account:${tokenHash(outsider.identifier)}`;
-    await pool.query("UPDATE sundus_auth_attempts SET locked_until=now()-interval '1 second' WHERE key=$1", [attemptKey]);
-    assert.equal((await post("/login", { identifier: outsider.identifier, pin: "0000" })).status, 429);
-    const lock = (await pool.query("SELECT locked_until>now()+interval '40 seconds' AS progressive FROM sundus_auth_attempts WHERE key=$1", [attemptKey])).rows[0];
-    assert.ok(lock.progressive, "progressive persistent lock");
-    // Shared IP quota even when each account identifier differs.
-    const limitedIp = nextIp();
-    for (let i = 0; i < 30; i++) assert.equal((await post("/login", { identifier: newIdentifier(), pin: "0000" }, "", limitedIp)).status, 401);
-    assert.equal((await post("/login", { identifier: newIdentifier(), pin: "0000" }, "", limitedIp)).status, 429);
-    assert.deepEqual(await baseline(), before, "original data counts unchanged");
+    for (const id of storeIds) await pool.query("INSERT INTO stores(store_id,store_name,city) VALUES($1,$2,$2)",[id,`${prefix}-${id}`]);
+    for (const id of itemIds) await pool.query("INSERT INTO items(item_id,item_name,category,price_ils) VALUES($1,$2,$3,20)",[id,`${prefix}-${id}`,category]);
+    for (const store of storeIds) for (const item of itemIds) await pool.query("INSERT INTO store_inventory(store_id,item_id,qty_on_hand,last_updated) VALUES($1,$2,1,now())",[store,item]);
+    const owner=await seed("owner"), agent=await seed("online_agent"), agent2=await seed("online_agent"), manager=await seed("store_manager",storeIds[0]), lead=await seed("online_lead");
+    assert.equal((await get("/sundus-workspace")).status,401);
+    assert.equal((await post("/sundus-auth/login",{identifier:agent.identifier,pin:"1937"})).status,400,"four-digit PIN rejected");
+    assert.equal((await post("/sundus-auth/invitations",{name:"No signup"})).status,403);
+    const ownerCookie=await login(owner.identifier), agentCookie=await login(agent.identifier), agentSession2=await login(agent.identifier),
+      agent2Cookie=await login(agent2.identifier), managerCookie=await login(manager.identifier), leadCookie=await login(lead.identifier);
+    assert.equal((await command(ownerCookie,{kind:"tick"}).unset("X-Sundus-Request")).status,403);
+    assert.equal((await command(ownerCookie,{kind:"tick"}).set("Origin","https://evil.invalid")).status,403);
+    assert.equal((await command(agentCookie,{kind:"member",action:"agent_added"})).status,400);
+    const initial=await snapshot(ownerCookie);
+    domainStores=storeIds.map(id=>initial.state.owner!.stores.findIndex(s=>s.name[0]===`${prefix}-${id}`));
+    domainProducts=itemIds.map(id=>initial.state.owner!.products.findIndex(p=>p.name[0]===`${prefix}-${id}`));
+    assert.ok(domainStores.every(i=>i>=0)&&domainProducts.every(i=>i>=0));
+    assert.equal(initial.state.records.filter(r=>r.historical).length,Number(original.sales),"real seed sales imported without invented orders");
+    const managerState=await snapshot(managerCookie);
+    assert.ok(managerState.state.baseline.every(i=>i.store===domainStores[0]),"manager inventory branch-bound");
+    const draft={product:domainProducts[0],store:domainStores[0],qty:"1",customerId:"",name:prefix,contact:"fixture@example.invalid",conversation:"",city:"Manual area"};
+    const attempts=await Promise.all([
+      command(agentCookie,{kind:"create",actor:owner.id,draft,token:randomUUID()}),
+      command(agent2Cookie,{kind:"create",actor:owner.id,draft,token:randomUUID()}),
+    ]);
+    assert.ok(attempts.every(r=>r.status===200),"both requests handled");
+    assert.equal(attempts.filter(r=>!r.body.error).length,1,"last unit reserved exactly once");
+    const winner=attempts[0].body.error?agent2:agent, winnerCookie=attempts[0].body.error?agent2Cookie:agentCookie;
+    const created=attempts.find(r=>!r.body.error)!.body.record;
+    assert.equal(created.actorId,winner.id,"forged client actor is ignored");
+    let available=(await pool.query("SELECT available_qty FROM available_stock WHERE store_id=$1 AND item_id=$2",[storeIds[0],itemIds[0]])).rows[0];
+    assert.equal(Number(available.available_qty),0,"legacy availability view mirrors hold");
+    assert.equal((await snapshot(winnerCookie)).state.records.some(r=>r.id===created.id),true,"reload sees saved reservation");
+    assert.equal((await snapshot(leadCookie)).state.records.some(r=>r.id===created.id),true,"other session sees committed work");
+    assert.equal((await command(winnerCookie,{kind:"act",actor:owner.id,id:created.id,action:"confirmed"})).body.error,undefined);
+    assert.equal((await command(managerCookie,{kind:"act",id:created.id,action:"preparing"})).body.error,undefined);
+    const sendId=randomUUID(), send={kind:"act",id:created.id,action:"sent"};
+    assert.equal((await command(managerCookie,send,sendId)).body.error,undefined);
+    assert.equal((await command(managerCookie,send,sendId)).body.error,undefined,"same request replay is idempotent");
+    assert.equal(Number((await pool.query("SELECT qty_on_hand FROM store_inventory WHERE store_id=$1 AND item_id=$2",[storeIds[0],itemIds[0]])).rows[0].qty_on_hand),0,"Sent consumes once");
+    assert.equal(Number((await pool.query("SELECT count(*) FROM sales_orders WHERE store_id=$1 AND item_id=$2",[storeIds[0],itemIds[0]])).rows[0].count),1);
+    const movement={kind:"owner",action:"movement",actor:owner.id,token:randomUUID(),reason:"fixture count",product:domainProducts[0],store:domainStores[0],movement:"correction",quantity:3,expected:0};
+    assert.equal((await command(agentCookie,movement)).body.error,"permission");
+    assert.equal((await command(ownerCookie,movement)).body.error,undefined);
+    assert.equal((await command(managerCookie,{...movement,store:domainStores[1],token:randomUUID(),expected:1})).body.error,"permission");
+    const cart={kind:"allocate",mode:"Reserved",actor:owner.id,token:randomUUID(),city:"Entered area",customer:{name:prefix,contact:"fixture@example.invalid",customerId:"",conversation:""},
+      requested:[{product:domainProducts[0],requested:1},{product:domainProducts[1],requested:1}],
+      allocations:[{product:domainProducts[0],store:domainStores[0],quantity:1},{product:domainProducts[1],store:domainStores[1],quantity:1}],agreement:true};
+    const saved=await command(agentCookie,cart); assert.equal(saved.status,200); assert.equal(saved.body.error,undefined,"multi-branch cart saved atomically");
+    const group=saved.body.state.groups.find((g:{token:string})=>g.token===cart.token);
+    assert.ok(group,"group metadata persisted");
+    const full=await snapshot(ownerCookie);
+    const invalidEdit={...cart,kind:"editOrder",mode:undefined,id:group.id,version:editVersion(full.state,group.id,agent.id),token:randomUUID(),
+      requested:[{product:domainProducts[0],requested:999}],allocations:[{product:domainProducts[0],store:domainStores[0],quantity:999}]};
+    const invalid=await command(agentCookie,invalidEdit);
+    assert.ok(invalid.body.error,"overselling edit rejected");
+    assert.equal((await snapshot(ownerCookie)).state.records.filter(r=>r.groupId===group.id).length,2,"no partial edit changes");
+    const validEdit={...cart,kind:"editOrder",mode:undefined,id:group.id,version:editVersion(full.state,group.id,agent.id),token:randomUUID(),
+      requested:[{product:domainProducts[0],requested:2},{product:domainProducts[1],requested:1}],
+      allocations:[{product:domainProducts[0],store:domainStores[0],quantity:2},{product:domainProducts[1],store:domainStores[1],quantity:1}]};
+    const edited=await command(agentCookie,validEdit);
+    assert.equal(edited.body.error,undefined,"valid whole-order edit committed");
+    assert.equal((await snapshot(agentCookie)).state.records.find(r=>r.groupId===group.id&&r.draft.product===domainProducts[0])?.draft.qty,"2");
+    const lines=(await snapshot(agentCookie)).state.records.filter(r=>r.groupId===group.id);
+    assert.equal((await command(managerCookie,{kind:"act",id:lines.find(r=>r.draft.store===domainStores[1])!.id,action:"cancelled",reason:"fixture"})).body.error,"permission");
+    const first=lines.find(r=>r.draft.store===domainStores[0])!;
+    assert.equal((await command(agentCookie,{kind:"act",id:first.id,action:"cancelled",reason:"fixture"})).body.error,undefined);
+    const branchSnapshot=await snapshot(managerCookie);
+    assert.equal(branchSnapshot.state.groups?.find(g=>g.id===group.id)?.editBlocked,true,"global terminal state blocks parent edit");
+    // Expiry is committed by a real query and reflected in the legacy view.
+    const expiration=await command(agentCookie,{kind:"create",draft:{...draft,qty:"1"},token:randomUUID()});
+    assert.equal(expiration.body.error,undefined);
+    const expiresId=expiration.body.record.id;
+    const mapping=(await pool.query("SELECT metadata FROM sundus_live_state WHERE id=1")).rows[0].metadata.reservationIds;
+    await pool.query("UPDATE reservations SET expires_at=now()-interval '1 second' WHERE reservation_id=$1",[mapping[expiresId]]);
+    assert.equal((await snapshot(agentCookie)).state.records.find(r=>r.id===expiresId)?.status,"Expired");
+    const remaining=lines.find(r=>r.draft.store===domainStores[1])!;
+    assert.equal((await command(agentCookie,{kind:"act",id:remaining.id,action:"confirmed"})).body.error,undefined);
+    await pool.query("UPDATE reservations SET expires_at=now()-interval '1 second' WHERE reservation_id=$1",[mapping[remaining.id]]);
+    assert.equal((await snapshot(agentCookie)).state.records.find(r=>r.id===remaining.id)?.status,"Confirmed","confirmed never auto-expires");
+    // All catalog/settings pages use the same transaction adapter, not local JSON-only writes.
+    const catalogState=(await snapshot(ownerCookie)).state;
+    const product={...catalogState.owner!.products[domainProducts[0]],name:[`${prefix}-edited`,`${prefix}-edited`],price:21};
+    assert.equal((await command(ownerCookie,{kind:"owner",action:"product",product,reason:"fixture edit",token:randomUUID()})).body.error,undefined);
+    assert.equal(Number((await pool.query("SELECT price_ils FROM items WHERE item_id=$1",[itemIds[0]])).rows[0].price_ils),21,"catalog mirrored to items");
+    const newProduct={...product,id:catalogState.owner!.products.length,sku:`TEST-${prefix}`,name:[`${prefix}-new`,`${prefix}-new`]};
+    assert.equal((await command(ownerCookie,{kind:"owner",action:"product",product:newProduct,reason:"fixture add",token:randomUUID()})).body.error,undefined);
+    domainProducts.push(newProduct.id);
+    itemIds.push((await pool.query("SELECT item_id FROM items WHERE item_name=$1",[`${prefix}-new`])).rows[0].item_id);
+    const newStore={id:catalogState.owner!.stores.length,name:[`${prefix}-new-store`,`${prefix}-new-store`],address:"Fixture address",active:true};
+    assert.equal((await command(ownerCookie,{kind:"owner",action:"store",store:newStore,reason:"fixture add",token:randomUUID()})).body.error,undefined);
+    domainStores.push(newStore.id);
+    storeIds.push((await pool.query("SELECT store_id FROM stores WHERE store_name=$1",[`${prefix}-new-store`])).rows[0].store_id);
+    assert.equal((await command(ownerCookie,{kind:"owner",action:"settings",duration:7,notifications:false,reason:"fixture setting",token:randomUUID()})).body.error,undefined);
+    assert.equal((await snapshot(ownerCookie)).state.owner?.duration,7,"settings persist across requests");
+    assert.equal((await command(ownerCookie,{kind:"owner",action:"settings",duration:catalogState.owner!.duration,notifications:catalogState.owner!.notifications,reason:"restore fixture setting",token:randomUUID()})).body.error,undefined);
+    const fakeMember={...catalogState.members![0],id:randomUUID()};
+    assert.equal((await command(ownerCookie,{kind:"owner",action:"user",member:fakeMember,reason:"forbidden new account",token:randomUUID()})).status,403);
+    // Auth safety: no self deactivation, PIN sync, rotation, scoped resets.
+    assert.equal((await post("/sundus-auth/users/action",{id:owner.id,action:"deactivate"},ownerCookie)).status,403);
+    assert.equal((await post("/sundus-auth/users/action",{id:owner.id,action:"reset"},managerCookie)).status,403);
+    const rotated=await login(agent.identifier,pin,agentCookie);
+    assert.equal((await get("/sundus-auth/account",agentCookie)).body.user,null);
+    assert.equal((await post("/sundus-auth/pin",{currentPin:pin,pin:"817290",confirm:"817290"},rotated)).status,200);
+    assert.equal((await get("/sundus-auth/account",agentSession2)).body.user,null);
+    assert.ok((await pool.query("SELECT a.pin_hash=u.pin_hash AS matches FROM sundus_auth_accounts a JOIN app_users u ON u.user_id=a.legacy_user_id WHERE a.id=$1",[agent.id])).rows[0].matches,"both PIN stores synchronized");
+    const reset=await post("/sundus-auth/users/action",{id:agent.id,action:"reset"},leadCookie);
+    assert.equal(reset.status,200); const token=reset.body.fragment.slice("#reset=".length);
+    assert.equal((await get("/sundus-auth/account",rotated)).body.user,null);
+    const redeemed=await Promise.all([post("/sundus-auth/link/accept",{token,pin,confirm:pin}),post("/sundus-auth/link/accept",{token,pin,confirm:pin})]);
+    assert.deepEqual(redeemed.map(r=>r.status).sort(),[200,400],"single-use reset under concurrency");
+    const inviteToken=secretToken();
+    await pool.query("INSERT INTO sundus_auth_links(id,token_hash,kind,name,identifier,role,expires_at) VALUES($1,$2,'invite',$3,$4,'owner',now()+interval '1 hour')",[randomUUID(),tokenHash(inviteToken),prefix,agent.identifier]);
+    assert.equal((await post("/sundus-auth/link/accept",{token:inviteToken,pin,confirm:pin})).status,400,"legacy invite cannot create accounts");
+    for(let i=0;i<5;i++)assert.equal((await post("/sundus-auth/login",{identifier:agent2.identifier,pin:"000000"})).status,401);
+    assert.equal((await post("/sundus-auth/login",{identifier:agent2.identifier,pin})).status,429,"persistent per-account throttle");
+    const limited=ip();
+    for(let i=0;i<30;i++)assert.equal((await post("/sundus-auth/link/validate",{token:secretToken()},"",limited)).status,400);
+    assert.equal((await post("/sundus-auth/link/validate",{token:secretToken()},"",limited)).status,429,"persistent IP throttle");
+    const finalCookie=await login(agent.identifier);
+    assert.equal((await post("/sundus-auth/logout",{},finalCookie)).status,200);
+    assert.equal((await get("/sundus-auth/account",finalCookie)).body.user,null);
   } finally {
-    // Only identifiers generated by this test, including invited accounts.
-    await pool.query("DELETE FROM sundus_auth_links WHERE identifier=ANY($1::text[])", [identifiers]);
-    await pool.query("DELETE FROM sundus_auth_accounts WHERE identifier=ANY($1::text[])", [identifiers]);
-    await pool.query("DELETE FROM sundus_auth_attempts WHERE key=ANY($1::text[])", [[...identifiers.map(id => `account:${tokenHash(id)}`), ...ips.map(ip => `ip:${tokenHash(ip)}`)]]);
-    await pool.end();
+    // Cleanup only fixture-owned relational rows and corresponding metadata.
+    const db=await pool.connect();
+    try {
+      await db.query("BEGIN");
+      const row=(await db.query("SELECT metadata FROM sundus_live_state WHERE id=1 FOR UPDATE")).rows[0];
+      const meta=row.metadata;
+      if(meta.state) {
+        const s=meta.state;
+        const recordIds=new Set(s.records.filter((r:any)=>authIds.includes(r.actorId)||domainProducts.includes(r.draft.product)).map((r:any)=>r.id));
+        const reservationIds=new Set((await db.query("SELECT reservation_id FROM reservations WHERE created_by=ANY($1::int[])",[fixtureUsers])).rows.map(r=>r.reservation_id));
+        for(const [key,id] of Object.entries(meta.reservationIds??{}))if(reservationIds.has(id))recordIds.add(key);
+        s.records=s.records.filter((r:any)=>!recordIds.has(r.id));
+        s.groups=(s.groups??[]).filter((g:any)=>!authIds.includes(g.actor));
+        s.activities=s.activities.filter((e:any)=>!authIds.includes(e.user)&&!domainProducts.includes(e.product)&&!recordIds.has(e.ref));
+        s.members=(s.members??[]).filter((m:any)=>!authIds.includes(m.id));
+        s.baseline=s.baseline.filter((i:any)=>!domainStores.includes(i.store)&&!domainProducts.includes(i.product));
+        s.owner.products=s.owner.products.filter((p:any)=>!domainProducts.includes(p.id));
+        s.owner.stores=s.owner.stores.filter((p:any)=>!domainStores.includes(p.id));
+        s.owner.categories=s.owner.categories.filter((p:any)=>p.name[0]!==category);
+        s.owner.movements=s.owner.movements.filter((m:any)=>!authIds.includes(m.actor));
+        for(const key of recordIds){delete meta.reservationIds?.[key as string];delete meta.salesIds?.[key as string];}
+        meta.retired=(meta.retired??[]).filter((id:any)=>!reservationIds.has(id));
+        await db.query("UPDATE sundus_live_state SET metadata=$1 WHERE id=1",[JSON.stringify(meta)]);
+      }
+      await db.query("DELETE FROM reservations WHERE created_by=ANY($1::int[])",[fixtureUsers]);
+      await db.query("DELETE FROM sales_orders WHERE store_id=ANY($1::int[])",[storeIds]);
+      await db.query("DELETE FROM stock_updates WHERE user_id=ANY($1::int[])",[fixtureUsers]);
+      await db.query("DELETE FROM sundus_auth_links WHERE identifier=ANY($1::text[])",[identifiers]);
+      await db.query("DELETE FROM sundus_auth_accounts WHERE id=ANY($1::uuid[])",[authIds]);
+      await db.query("DELETE FROM store_inventory WHERE store_id=ANY($1::int[]) OR item_id=ANY($2::int[])",[storeIds,itemIds]);
+      await db.query("DELETE FROM app_users WHERE user_id=ANY($1::int[])",[fixtureUsers]);
+      await db.query("DELETE FROM stores WHERE store_id=ANY($1::int[])",[storeIds]);
+      await db.query("DELETE FROM items WHERE item_id=ANY($1::int[])",[itemIds]);
+      await db.query("DELETE FROM sundus_auth_attempts WHERE key=ANY($1::text[])",[[...identifiers.map(id=>`account:${tokenHash(id)}`),...ips.map(id=>`ip:${tokenHash(id)}`)]]);
+      await db.query("COMMIT");
+    } catch(e){await db.query("ROLLBACK");throw e;} finally{db.release();await pool.end();}
   }
 });

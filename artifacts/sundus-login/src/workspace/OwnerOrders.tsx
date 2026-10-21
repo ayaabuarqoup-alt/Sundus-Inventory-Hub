@@ -267,15 +267,15 @@ export function OwnerOrders(p: OwnerProps) {
               {t("Customer city / area", "مدينة / منطقة الزبون")}:{" "}
               {detail.draft.city ??
                 t(
-                  "Not recorded in this historical demo record",
-                  "غير مسجلة في هذا السجل التجريبي التاريخي",
+                  "Not recorded in the imported historical record",
+                  "غير مسجلة في هذا السجل التاريخي المستورد",
                 )}
             </p>
             <p>
               {t("Created", "أُنشئ")}:{" "}
               <Timestamp time={detail.created} ar={ar} /> ·{" "}
               {t("Reservation expiry", "انتهاء الحجز")}:{" "}
-              <Timestamp time={detail.expires} ar={ar} />
+              {detail.historical ? t("Not applicable · imported sale", "لا ينطبق · بيع مستورد") : <Timestamp time={detail.expires} ar={ar} />}
             </p>
             <p>
               {t("Status / responsible employee", "الحالة / الموظف المسؤول")}:{" "}
@@ -284,8 +284,8 @@ export function OwnerOrders(p: OwnerProps) {
             </p>
             <p>
               {t(
-                "Demo order value (not revenue until sent)",
-                "قيمة الطلب التجريبية (ليست إيراداً حتى الإرسال)",
+                "Order value (not revenue until sent)",
+                "قيمة الطلب (ليست إيراداً حتى الإرسال)",
               )}
               : {detail.total.toLocaleString()} ILS
             </p>
@@ -367,16 +367,16 @@ export function OwnerOrders(p: OwnerProps) {
             setAction(null);
             setReason("");
           }}
-          onSave={() =>
+          onSave={async () =>
             actionReasonMissing(action, reason)
               ? "reason"
-              : run({
+              : (await run({
                   kind: "act",
                   actor,
                   id: detail.id,
                   action,
                   reason: reason.trim(),
-                }).error
+                })).error
           }
           review={
             <>

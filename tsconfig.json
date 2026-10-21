@@ -3,6 +3,7 @@
   "compileOnSave": false,
   "files": [],
   "references": [
+    { "path": "./lib/sundus-domain" },
     {
       "path": "./lib/db"
     },

@@ -9,6 +9,7 @@
   },
   "include": ["src"],
   "references": [
+    { "path": "../../lib/sundus-domain" },
     {
       "path": "../../lib/db"
     },

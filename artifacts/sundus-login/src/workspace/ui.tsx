@@ -55,11 +55,11 @@ export function Summary({
       t("City / area", "المدينة / المنطقة"),
       draft.city ||
         t(
-          "Not recorded in this historical demo record",
-          "غير مسجلة في هذا السجل التجريبي التاريخي",
+          "Not recorded in this historical record",
+          "غير مسجلة في هذا السجل التاريخي",
         ),
     ],
-    [t("Contact · demo", "التواصل · تجريبي"), draft.contact],
+    [t("Contact", "التواصل"), draft.contact],
     [
       t("Conversation / channel", "المحادثة / القناة"),
       draft.conversation || t("Not linked · manual", "غير مرتبطة · يدوي"),

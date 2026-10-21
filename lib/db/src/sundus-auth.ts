@@ -17,11 +17,13 @@ function pepper(pin: string) {
   return createHmac("sha256", key).update(pin).digest("hex");
 }
 export async function hashPin(pin: string) {
+  if (!/^[0-9]{6}$/.test(pin)) throw new Error("A six-digit PIN is required.");
   const salt = randomBytes(16).toString("hex");
   const hash = await derive(pepper(pin), salt, 64) as Buffer;
   return `${salt}:${hash.toString("hex")}`;
 }
 export async function verifyPin(pin: string, stored: string) {
+  if (!/^[0-9]{6}$/.test(pin)) return false;
   const [salt, expected] = stored.split(":");
   const hash = await derive(pepper(pin), salt || "sundus-dummy-salt", 64) as Buffer;
   const target = Buffer.from(expected || "00".repeat(64), "hex");

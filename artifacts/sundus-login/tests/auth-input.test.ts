@@ -1,21 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { invitationTokenFromLink, pinPairValid } from "../src/auth-input";
-
-test("invitation parser accepts only correctly shaped fragment tokens", () => {
-  const token = "a".repeat(43);
-  assert.equal(invitationTokenFromLink(`https://example.invalid/#invite=${token}`), token);
-  assert.equal(invitationTokenFromLink(`https://example.invalid/?invite=${token}`), null);
-  assert.equal(invitationTokenFromLink(`javascript:alert(1)#invite=${token}`), null);
-  assert.equal(invitationTokenFromLink("not a link"), null);
-  assert.equal(invitationTokenFromLink("https://example.invalid/#invite=short"), null);
-  assert.equal(invitationTokenFromLink(`https://example.invalid/#invite=${"a".repeat(44)}`), null);
+test("only reset-token fragments are accepted; query and old invitation links rejected",()=>{
+  const token="a".repeat(43);
+  assert.equal(invitationTokenFromLink(`https://example.invalid/#reset=${token}`),token);
+  assert.equal(invitationTokenFromLink(`https://example.invalid/#invite=${token}`),null);
+  assert.equal(invitationTokenFromLink(`https://example.invalid/?reset=${token}`),null);
+  assert.equal(invitationTokenFromLink(`javascript:alert(1)#reset=${token}`),null);
+  assert.equal(invitationTokenFromLink("not a link"),null);
 });
-test("PIN confirmation is exactly four ASCII digits, including leading zeroes", () => {
-  assert.equal(pinPairValid("0123", "0123"), true);
-  assert.equal(pinPairValid("0123", "1230"), false);
-  assert.equal(pinPairValid("12345", "12345"), false);
-  assert.equal(pinPairValid("123", "123"), false);
-  assert.equal(pinPairValid("abcd", "abcd"), false);
-  assert.equal(pinPairValid("١٢٣٤", "١٢٣٤"), false);
+test("six-digit PIN confirmation accepts leading zeroes and rejects four digits",()=>{
+  assert.equal(pinPairValid("019283","019283"),true);
+  assert.equal(pinPairValid("019283","019284"),false);
+  assert.equal(pinPairValid("1937","1937"),false);
+  assert.equal(pinPairValid("abcxyz","abcxyz"),false);
+  assert.equal(pinPairValid("٠١٩٢٨٣","٠١٩٢٨٣"),false);
 });

@@ -150,8 +150,8 @@ export function OwnerActivity(p: OwnerProps) {
       <h2>{t("Activity Log", "سجل النشاط")}</h2>
       <p className="muted">
         {t(
-          "Meaningful changes across every role. Mock frontend history, not a tamper-proof audit system.",
-          "تغييرات العمل لكل الأدوار. سجل واجهة تجريبي، وليس نظام تدقيق محمياً من العبث.",
+          "Saved database changes across every role. Historical imported sales remain read-only.",
+          "تغييرات محفوظة في قاعدة البيانات لكل الأدوار. سجل المبيعات المستورد للقراءة فقط.",
         )}
       </p>
       <div className="reservation-filters">
@@ -275,8 +275,8 @@ export function OwnerReports(p: OwnerProps) {
     movements: ["Inventory movements", "حركات المخزون"],
     reservations: ["Reservations & orders", "الحجوزات والطلبات"],
     terminal: ["Expired & cancelled", "المنتهية والملغاة"],
-    sales: ["Sales & revenue · demo", "المبيعات والإيراد · تجريبي"],
-    performance: ["Employee performance · demo", "أداء الموظفين · تجريبي"],
+    sales: ["Sales & revenue", "المبيعات والإيراد"],
+    performance: ["Employee performance", "أداء الموظفين"],
   };
   const inventoryReport = ["stock", "low", "short"].includes(type),
     movementReport = type === "movements",
@@ -312,7 +312,7 @@ export function OwnerReports(p: OwnerProps) {
           t("Employee", "الموظف"),
           t("Status", "الحالة"),
           t("Quantity", "الكمية"),
-          t("Demo value · ILS", "قيمة تجريبية · شيكل"),
+          t("Value · ILS", "القيمة · شيكل"),
         ];
   const source: ReportRow[] = inventoryReport
     ? inventoryFor(state)
@@ -449,6 +449,7 @@ export function OwnerReports(p: OwnerProps) {
             {t("FROM THE SAME SHARED RECORDS", "من السجلات المشتركة نفسها")}
           </div>
           <h2>{t("Reports", "التقارير")}</h2>
+          <p className="muted">{t("Imported sales history is read-only. Imported monetary values use current catalog prices because historical price snapshots are unavailable; new order prices are saved at creation.", "سجل المبيعات المستورد للقراءة فقط. قيمه المالية تُحسب بأسعار الكتالوج الحالية لغياب الأسعار التاريخية؛ أسعار الطلبات الجديدة تُحفظ عند الإنشاء.")}</p>
         </div>
         <button disabled={!rows.length} onClick={exportCSV}>
           {t("Export filtered CSV", "تصدير النتائج بصيغة CSV")} · {rows.length}
@@ -581,21 +582,21 @@ export function OwnerReports(p: OwnerProps) {
         <div className="note">
           <strong>
             {t(
-              "DEMO DATA · not actual business results",
-              "بيانات تجريبية · ليست نتائج أعمال حقيقية",
+              "DATABASE RECORDS · imported historical values are estimates",
+              "سجلات قاعدة البيانات · القيم التاريخية المستوردة تقديرية",
             )}
           </strong>
           <p>
             {t(
-              "Revenue uses stored Sent line values only, at their sent date. Performance shows sent lines and distinct associated orders, not staff productivity.",
-              "الإيراد من قيم الأسطر المرسلة المحفوظة فقط، بتاريخ إرسالها. الأداء يعرض الأسطر المرسلة والطلبات الفريدة المرتبطة، وليس إنتاجية الموظف.",
+              "New sales use saved Sent line prices. Imported sales use current catalog prices because historical prices were not supplied. Performance shows sent lines and distinct associated orders, not staff productivity.",
+              "المبيعات الجديدة تستخدم أسعار الأسطر المرسلة المحفوظة. المبيعات المستوردة تستخدم أسعار الكتالوج الحالية لعدم توفر الأسعار التاريخية. الأداء يعرض الأسطر المرسلة والطلبات الفريدة المرتبطة، وليس إنتاجية الموظف.",
             )}
           </p>
           <h3>
             {rows
               .reduce((n, r) => n + Number(r.values.at(-1)), 0)
               .toLocaleString()}{" "}
-            ILS · {t("Demo revenue", "الإيراد التجريبي")}
+            ILS · {t("Revenue (imported values estimated)", "الإيراد (قيم السجل المستورد تقديرية)")}
           </h3>
         </div>
       )}
@@ -618,16 +619,16 @@ export function OwnerReports(p: OwnerProps) {
                   {key === "store"
                     ? t("By store", "حسب الفرع")
                     : key === "user"
-                      ? t("By employee · demo", "حسب الموظف · تجريبي")
+                      ? t("By employee", "حسب الموظف")
                       : key === "day"
-                        ? t("Daily sales · demo", "المبيعات اليومية · تجريبي")
+                        ? t("Daily sales", "المبيعات اليومية")
                         : t("By status", "حسب الحالة")}
                 </h3>
                 <Table
                   headers={[
                     t("Group", "المجموعة"),
                     t("Orders", "الطلبات"),
-                    ...(commercial ? [t("Demo ILS", "شيكل تجريبي")] : []),
+                    ...(commercial ? [t("ILS", "شيكل")] : []),
                   ]}
                 >
                   {groups(key as "store" | "user" | "day" | "status").map(

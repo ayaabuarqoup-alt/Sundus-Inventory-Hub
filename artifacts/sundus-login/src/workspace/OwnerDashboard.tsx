@@ -13,7 +13,7 @@ export function OwnerDashboard(p: OwnerProps) {
     [to, setTo] = useState(day(now));
   const active = new Set(d.stores.filter((s) => s.active).map((s) => s.id));
   const inventory = inventoryFor(state).filter((i) => active.has(i.store));
-  const records = state.records.filter((r) => active.has(r.draft.store));
+  const records = state.records.filter((r) => !r.historical && active.has(r.draft.store));
   const period = state.records.filter(
     (r) =>
       r.changed >= new Date(from).getTime() &&
@@ -155,7 +155,7 @@ export function OwnerDashboard(p: OwnerProps) {
         <div className="row between">
           <h2>{t("Commercial snapshot", "لمحة تجارية")}</h2>
           <span className="chip yellow">
-            {t("DEMO DATA ONLY", "بيانات تجريبية فقط")}
+            {t("DATABASE RECORDS · historical values estimated", "سجلات قاعدة البيانات · القيم التاريخية تقديرية")}
           </span>
         </div>
         <div className="reservation-filters">
@@ -174,13 +174,13 @@ export function OwnerDashboard(p: OwnerProps) {
         </div>
         <p>
           {t(
-            "Revenue = stored value of Sent demo orders by sent date. Not actual sales. Historical prices are retained.",
-            "الإيراد = القيمة المحفوظة للطلبات التجريبية المرسلة بتاريخ الإرسال. ليست مبيعات حقيقية. الأسعار التاريخية محفوظة.",
+            "New sales use saved order prices. Imported sales use current catalog prices because the seed has no historical price snapshots; imported values are estimates, not audited revenue.",
+            "المبيعات الجديدة تستخدم أسعار الطلب المحفوظة. السجل المستورد يُحسب بأسعار الكتالوج الحالية لغياب الأسعار التاريخية؛ قيمه تقديرية وليست إيراداً مدققاً.",
           )}
         </p>
         <div className="owner-metrics">
           <div className="owner-metric">
-            <small>{t("Demo revenue · ILS", "إيراد تجريبي · شيكل")}</small>
+            <small>{t("Revenue · ILS (includes estimates)", "الإيراد · شيكل (يتضمن تقديرات)")}</small>
             <strong>
               {sales.reduce((n, r) => n + r.total, 0).toLocaleString()}
             </strong>
@@ -233,12 +233,12 @@ export function OwnerDashboard(p: OwnerProps) {
         </p>
         <div className="owner-split">
           <div>
-            <h3>{t("Sales by store · demo", "المبيعات حسب الفرع · تجريبي")}</h3>
+            <h3>{t("Sales by store", "المبيعات حسب الفرع")}</h3>
             <Table
               headers={[
                 t("Store", "الفرع"),
                 t("Orders with sent lines", "طلبات بأسطر مرسلة"),
-                t("Demo ILS", "شيكل تجريبي"),
+                t("ILS", "شيكل"),
               ]}
             >
               {d.stores.map((s) => (
@@ -262,7 +262,7 @@ export function OwnerDashboard(p: OwnerProps) {
           <div>
             <h3>
               {t(
-                "Orders with sent lines by employee · demo",
+                "Orders with sent lines by employee",
                 "الطلبات بأسطر مرسلة حسب الموظف · تجريبي",
               )}
             </h3>
@@ -270,7 +270,7 @@ export function OwnerDashboard(p: OwnerProps) {
               headers={[
                 t("Employee", "الموظف"),
                 t("Orders", "الطلبات"),
-                t("Demo ILS", "شيكل تجريبي"),
+                t("ILS", "شيكل"),
               ]}
             >
               {[...new Set(sales.map((r) => r.actorId))].map((id) => (
@@ -291,12 +291,12 @@ export function OwnerDashboard(p: OwnerProps) {
             {!sales.length && <Empty t={t} />}
           </div>
         </div>
-        <h3>{t("Daily sales · demo", "المبيعات اليومية · تجريبي")}</h3>
+        <h3>{t("Daily sales", "المبيعات اليومية")}</h3>
         <Table
           headers={[
             t("Sent date", "تاريخ الإرسال"),
             t("Orders", "الطلبات"),
-            t("Demo ILS", "شيكل تجريبي"),
+            t("ILS", "شيكل"),
           ]}
         >
           {[...new Set(sales.map((r) => day(r.changed)))].sort().map((date) => (
@@ -316,7 +316,7 @@ export function OwnerDashboard(p: OwnerProps) {
         {new Set(sales.map((r) => day(r.changed))).size < 2 && (
           <p className="note">
             {t(
-              "Trend comparison unavailable: the demo has fewer than two days with completed sales in this period.",
+              "Trend comparison unavailable: fewer than two days have completed sales in this period.",
               "مقارنة الاتجاه غير متاحة: التجربة تتضمن أقل من يومين بمبيعات مكتملة في هذه الفترة.",
             )}
           </p>

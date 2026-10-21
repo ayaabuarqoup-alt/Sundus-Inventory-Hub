@@ -15,6 +15,7 @@
     }
   },
   "references": [
+    { "path": "../../lib/sundus-domain" },
     {
       "path": "../../lib/api-client-react"
     }
