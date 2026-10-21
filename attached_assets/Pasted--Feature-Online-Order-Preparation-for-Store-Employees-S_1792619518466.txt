@@ -1,0 +1,188 @@
+# Feature: Online Order Preparation for Store Employees — Sundus Home & Living
+
+Implement a complete **Online Order Preparation** workflow for store employees within the existing application.
+
+## 1. Objective
+
+Allow each store employee or store manager to view and prepare online orders assigned to their own store. Every order must display all relevant customer information, ordered products, quantities, variants, prices, and preparation status so the employee can accurately prepare the order before handover or delivery.
+
+This must be a functional feature integrated with the existing application and PostgreSQL database, not a static UI demo.
+
+## 2. Order List
+
+Create a dedicated **Online Orders / Orders to Prepare** page for authorized store employees.
+
+Display orders assigned to the employee's store, with:
+
+- Order number / ID.
+- Customer name.
+- Customer phone number.
+- Order date and time.
+- Number of distinct products.
+- Total quantity of items.
+- Total order amount and currency, if available.
+- Order status.
+- Preparation status.
+- Any delivery, pickup, or fulfillment information available in the database.
+
+Provide search by order number or customer name and filters by order status, preparation status, and date.
+
+Use clear status indicators and prioritize orders that need preparation.
+
+## 3. Order Details Page
+
+When an employee opens an order, display a complete order details page.
+
+### A. Customer Information
+
+Display the available customer details, including:
+
+- Full name.
+- Phone number with a convenient call action.
+- Delivery address, if applicable.
+- Customer notes or special instructions.
+- Order source, such as Instagram or WhatsApp, if recorded.
+- Order creation date and time.
+
+Do not invent missing customer information. Clearly indicate when information is unavailable.
+
+### B. Ordered Products
+
+Display every product as a separate item with:
+
+- Product name.
+- Product image, if available.
+- SKU or product code, if available.
+- Selected size, color, material, or other variant, if applicable.
+- Quantity ordered.
+- Unit price.
+- Line total.
+- Product-specific notes or customization instructions, if available.
+
+Calculate each line total as quantity multiplied by unit price, using the stored order price where available.
+
+Show a clear order summary containing subtotal, discounts, delivery fees, and final total only when supported by the existing schema and order data.
+
+Clearly distinguish the number of distinct products from the total quantity. For example, 3 different products with quantities of 2, 1, and 4 means 3 product types and 7 total units.
+
+### C. Preparation Checklist
+
+Provide a practical checklist for preparing the order.
+
+For each product line, allow the employee to mark it as:
+
+- Pending.
+- Preparing.
+- Prepared.
+- Unavailable / Needs attention.
+
+Display the ordered quantity prominently so employees can verify the correct number of units.
+
+Allow employees to record an issue or note when a product is unavailable, damaged, missing, or has a quantity discrepancy.
+
+Do not silently remove, replace, or change ordered products or quantities. Any change must be explicitly recorded and handled according to the application's existing order-management rules.
+
+Display preparation progress, such as `2 of 3 product lines prepared`, and distinguish product lines from individual units.
+
+### D. Order Actions
+
+Provide appropriate actions based on the current order status and existing business rules:
+
+- Start preparation.
+- Save preparation progress.
+- Mark the order as ready for pickup or handover.
+- Report an unavailable product or preparation issue.
+- View preparation history, if supported.
+
+Ask for confirmation before finalizing preparation.
+
+Do not treat preparation as payment confirmation, shipment completion, or order completion unless the existing workflow explicitly defines those transitions.
+
+## 4. Store Access and Assignment
+
+Enforce store-level access on the backend, not just in the UI.
+
+- A store employee may access only orders assigned to their authorized store.
+- A store manager may view orders belonging to their own store.
+- Online sales roles must retain their existing permissions and workflows.
+- Owner access should follow the existing authorization rules.
+- Never trust a client-provided `store_id` without validating it against the authenticated user's permissions.
+- Prevent unauthorized access through direct URL navigation or API requests.
+
+Use the existing authentication and role-based access control implementation. Do not create a second authentication system.
+
+## 5. Database Integration
+
+First inspect the existing PostgreSQL schema, relationships, migrations, API endpoints, and current order lifecycle.
+
+Use the existing tables and fields wherever possible, particularly the existing `sales_orders`, `items`, `stores`, `store_inventory`, and `instagram_dms` tables.
+
+Identify the actual relationships used to store order line items, customer details, quantities, prices, fulfillment assignments, and order statuses before implementing the feature.
+
+If essential data is not currently stored, propose the smallest appropriate schema change and migration rather than inventing table or column names.
+
+All preparation status updates must persist in PostgreSQL and remain consistent after refreshing the page or signing in again.
+
+Use transactions where necessary and prevent duplicate or conflicting updates.
+
+## 6. Inventory and Double-Selling Protection
+
+Preparing an order must not create another sale or accidentally decrement inventory multiple times.
+
+- Respect the existing reservation and stock-allocation workflow.
+- Do not assume that an item is available merely because its last recorded inventory quantity is positive.
+- If the existing system supports stock reservation, verify that the order's allocated quantities remain valid.
+- If inventory is insufficient, flag the issue and notify the appropriate role.
+- Do not automatically reassign orders to another store.
+- If the application does not yet implement reservations, identify that limitation and propose a safe integration with the existing inventory workflow before making stock changes.
+
+Use atomic database operations or transactions for any inventory-affecting action.
+
+## 7. User Interface and Usability
+
+Follow the application's existing design system, navigation, components, typography, colors, and responsive layout.
+
+The interface must be simple enough for store employees with limited technical experience to learn quickly.
+
+Prioritize:
+
+- Large, readable product quantities.
+- Clear product images and names.
+- Easy-to-scan customer information.
+- A visible preparation checklist.
+- Minimal clicks and data entry.
+- Responsive layouts for desktop, tablet, and mobile.
+- Helpful loading, empty, success, and error states.
+- Accessible controls and clear confirmation messages.
+
+Avoid adding unnecessary dashboards or complex workflows to the employee's preparation screen.
+
+## 8. Validation and Testing
+
+Test the complete workflow using the existing database and representative sample orders.
+
+Verify that:
+
+1. The correct customer and all order items are displayed.
+2. Product quantities, unit prices, and totals are accurate.
+3. Employees can save and resume preparation progress.
+4. Preparation updates persist after refreshing the page.
+5. Employees cannot access orders belonging to another store.
+6. Unavailable products can be reported without silently modifying the original order.
+7. Repeated actions do not create duplicate sales or inventory deductions.
+8. Existing online sales, authentication, inventory, and order workflows remain functional.
+9. Empty and incomplete customer or product data are handled gracefully.
+
+## 9. Implementation Constraints
+
+- Inspect the current codebase before changing anything.
+- Reuse existing components, APIs, database relationships, and authorization rules.
+- Do not replace the current application or create a disconnected demo.
+- Do not insert fabricated production records or modify real orders for testing.
+- Do not hardcode customer details, product lists, store assignments, or order statuses.
+- Do not expose PIN hashes or other authentication secrets.
+- Preserve existing behavior outside this feature.
+
+Before finishing, summarize the files changed, database changes required, API endpoints added or reused, permissions enforced, and tests performed.
+
+**Acceptance criterion:** An authorized employee can open an online order assigned to their store, see the full customer and product details with correct quantities, prepare each product line, report issues, save progress, and mark the order ready without violating store permissions or corrupting inventory.
