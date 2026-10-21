@@ -336,6 +336,9 @@ export async function customFetch<T = unknown>(
   }
 
   const headers = mergeHeaders(isRequest(input) ? input.headers : undefined, headersInit);
+  if (resolveUrl(input).startsWith("/api/sundus-auth/")) {
+    headers.set("X-Sundus-Request", "1");
+  }
 
   if (
     typeof init.body === "string" &&

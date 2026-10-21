@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Sundus Stock — Team Access"
+description = "Invitation-only Sundus team access with phone/email and PIN sign-in, secure sessions, and account invitations, based on the approved bilingual login design."
+version = "1.0.0"
+id = "artifacts/sundus-login"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20241
+
+[services.development]
+run = "pnpm --filter @workspace/sundus-login run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/sundus-login", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/sundus-login/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20241"
+BASE_PATH = "/"

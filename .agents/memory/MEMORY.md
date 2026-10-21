@@ -1,1 +1,2 @@
 - [Sundus scope and stock safety](sundus-scope.md) — staged work; preserve supplied SQL and require concurrency-safe reservations in later steps.
+- [Sundus real team access](sundus-auth-scope.md) — custom invitation-only PIN auth authorized for the new app; original inventory and mockups remain isolated.

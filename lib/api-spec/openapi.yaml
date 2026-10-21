@@ -3,7 +3,14 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: >-
+    Sundus invitation-only team access. All auth responses are no-store.
+    Mutating sundus-auth operations require an exact same-origin Origin and
+    X-Sundus-Request: 1 header. Sessions use an HttpOnly SameSite=Lax cookie
+    with an eight-hour absolute expiry. Link secrets are supplied only in POST
+    bodies, never URL queries. Errors return {error}; 400 invalid input or link,
+    401 authentication required/failed, 403 origin or scope rejected,
+    409 conflicting account state, 429 temporary attempt lock, 500 unavailable.
 servers:
   - url: /api
     description: Base API path
@@ -11,6 +18,150 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /sundus-auth/account:
+    get:
+      operationId: sundusAccount
+      responses:
+        default: &authError
+          description: Request failed; no credentials or secret details returned
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthFailure" }
+        "200":
+          description: Current account or invitation-only guidance
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountState" }
+  /sundus-auth/login:
+    post:
+      operationId: sundusLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        default: *authError
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /sundus-auth/logout:
+    post:
+      operationId: sundusLogout
+      responses:
+        default: *authError
+        "200":
+          description: Signed out
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /sundus-auth/link/validate:
+    post:
+      operationId: sundusValidateLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SecretLink" }
+      responses:
+        default: *authError
+        "200":
+          description: Valid link details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LinkDetails" }
+  /sundus-auth/link/accept:
+    post:
+      operationId: sundusAcceptLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PinAcceptance" }
+      responses:
+        default: *authError
+        "200":
+          description: PIN saved; sign in next
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /sundus-auth/pin:
+    post:
+      operationId: sundusChangePin
+      security: [{ sundusSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PinChange" }
+      responses:
+        default: *authError
+        "200":
+          description: Changed; other sessions revoked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Message" }
+  /sundus-auth/access:
+    get:
+      operationId: sundusAccess
+      security: [{ sundusSession: [] }]
+      responses:
+        default: *authError
+        "200":
+          description: Scoped access management
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccessState" }
+  /sundus-auth/invitations:
+    post:
+      operationId: sundusInvite
+      security: [{ sundusSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationInput" }
+      responses:
+        default: *authError
+        "200":
+          description: Secret shown once; deliver manually
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssuedLink" }
+  /sundus-auth/invitations/action:
+    post:
+      operationId: sundusInvitationAction
+      security: [{ sundusSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InvitationAction" }
+      responses:
+        default: *authError
+        "200":
+          description: Revoked or reissued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssuedLink" }
+  /sundus-auth/users/action:
+    post:
+      operationId: sundusUserAction
+      security: [{ sundusSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserAction" }
+      responses:
+        default: *authError
+        "200":
+          description: Updated or reset link issued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssuedLink" }
   /healthz:
     get:
       operationId: healthCheck
@@ -25,7 +176,132 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
 components:
+  securitySchemes:
+    sundusSession:
+      type: apiKey
+      in: cookie
+      name: sundus_session
   schemas:
+    AuthFailure:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Role:
+      type: string
+      enum: [owner, store_manager, store_staff, online_lead, online_agent]
+    Person:
+      type: object
+      required: [id, name, identifier, role, storeId, team, active]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        identifier: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        storeId: { type: [string, "null"] }
+        team: { type: [string, "null"] }
+        active: { type: boolean }
+    AccountState:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - { $ref: "#/components/schemas/Person" }
+            - { type: "null" }
+    Message:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    Credentials:
+      type: object
+      required: [identifier, pin]
+      properties:
+        identifier: { type: string, minLength: 5, maxLength: 254 }
+        pin: { type: string, pattern: '^[0-9]{4}$' }
+    SecretLink:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+    PinAcceptance:
+      type: object
+      required: [token, pin, confirm]
+      properties:
+        token: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+        pin: { type: string, pattern: '^[0-9]{4}$' }
+        confirm: { type: string, pattern: '^[0-9]{4}$' }
+    PinChange:
+      type: object
+      required: [currentPin, pin, confirm]
+      properties:
+        currentPin: { type: string, pattern: '^[0-9]{4}$' }
+        pin: { type: string, pattern: '^[0-9]{4}$' }
+        confirm: { type: string, pattern: '^[0-9]{4}$' }
+    InvitationInput:
+      type: object
+      required: [name, identifier, role]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        identifier: { type: string, minLength: 5, maxLength: 254 }
+        role: { $ref: "#/components/schemas/Role" }
+        storeId: { type: [string, "null"], maxLength: 100 }
+        team: { type: [string, "null"], maxLength: 100 }
+    LinkDetails:
+      type: object
+      required: [name, identifier, role, kind, expiresAt]
+      properties:
+        name: { type: string }
+        identifier: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        kind: { type: string }
+        expiresAt: { type: string }
+    InvitationSummary:
+      type: object
+      required: [id, name, identifier, role, kind, expiresAt, status]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        identifier: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        kind: { type: string }
+        expiresAt: { type: string }
+        status: { type: string }
+    Store:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    AccessState:
+      type: object
+      required: [users, invitations, stores]
+      properties:
+        users: { type: array, items: { $ref: "#/components/schemas/Person" } }
+        invitations: { type: array, items: { $ref: "#/components/schemas/InvitationSummary" } }
+        stores: { type: array, items: { $ref: "#/components/schemas/Store" } }
+    InvitationAction:
+      type: object
+      required: [id, action]
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string, enum: [revoke, reissue] }
+    UserAction:
+      type: object
+      required: [id, action]
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string, enum: [reset, deactivate, activate, role] }
+        role: { $ref: "#/components/schemas/Role" }
+        storeId: { type: [string, "null"], maxLength: 100 }
+        team: { type: [string, "null"], maxLength: 100 }
+    IssuedLink:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+        fragment: { type: string }
     HealthStatus:
       type: object
       properties:
