@@ -1,0 +1,360 @@
+# Sundus Stock — Owner Interface Implementation
+## Existing App Extension | Frontend Only | Mock Data
+
+You are working on the existing Sundus Stock application for Sundus Home & Living, a retail business with four physical stores and an online sales team.
+
+Your task is to inspect the existing application and implement a complete Owner interface by extending the current app. This is an existing-project modification, NOT a new application or a redesign from scratch.
+
+**The Owner interface must be frontend-only and use mock data. Do not implement or modify the backend, database, API contracts, authentication system, or database schema.**
+
+## Phase 1 — Inspect Before Changing Anything
+
+Before writing or modifying code:
+
+1. Inspect the existing project structure, framework, routing, components, styling, state management, types, and mock data.
+2. Identify how the current demo-role selector works and how Online Agent and Online Lead features are implemented.
+3. Inspect the current navigation, language handling, Arabic RTL/English LTR behavior, shared layouts, design tokens, and reusable UI components.
+4. Identify existing reservation statuses, order transitions, inventory fields, user roles, and data relationships. Reuse the existing conventions wherever possible.
+5. Determine which features can be extended safely and identify potential conflicts before making changes.
+
+Do not replace the existing application, duplicate existing screens unnecessarily, or introduce a new framework or major dependency without a clear need.
+
+After inspection, implement the Owner interface using the existing architecture. Do not stop after producing an analysis or implementation plan.
+
+## Phase 2 — Core Requirements
+
+### 1. Owner Role and Navigation
+
+Add an Owner role to the existing demo-role experience.
+
+The Owner should have access to the following sections:
+
+- Dashboard
+- User Management
+- Inventory
+- Products & Categories
+- Stores
+- Orders & Reservations
+- Reports
+- Activity Log
+- System Settings
+
+Ensure that Owner-only navigation and actions are not available to Online Agents, Online Leads, Store Managers, or Store Staff.
+
+Use the existing role-based UI patterns where possible. This is a frontend demo, not a real security boundary.
+
+Do not break the existing role selector or any existing role's navigation.
+
+### 2. Owner Dashboard
+
+Create a practical company-wide dashboard covering all active stores.
+
+Include operational indicators such as:
+
+- Total products and active stores
+- Total stock and low-stock alerts
+- Available and reserved quantities
+- Active reservations and reservations approaching expiry
+- Orders grouped by status
+- Delayed or problematic orders
+- Inventory discrepancies requiring attention
+
+Also include commercial indicators using clearly labeled mock/demo data:
+
+- Revenue for a selected period
+- Sales trends
+- Sales by store
+- Employee or online-team performance
+- Order completion or cancellation indicators
+
+Provide a sensible date-range filter and useful visualizations where supported by the existing project.
+
+**Demo data requirements:**
+- Clearly label revenue, sales, and employee-performance figures as demo data.
+- Use consistent mock data so totals and charts agree with one another.
+- Never present invented figures as real business results.
+- If a metric cannot be calculated from the available mock data, show a clear empty or unavailable state instead of fabricating a real result.
+- Include loading, empty, and error states where appropriate and consistent with the existing app.
+
+### 3. User Management
+
+The Owner can manage all user roles:
+
+- Owner
+- Online Lead
+- Online Agent
+- Store Manager
+- Store Staff
+
+Implement a user list with search, role filters, status filters, and relevant store/team information.
+
+Support:
+- Creating a user through a validated form
+- Editing user details
+- Changing roles
+- Assigning or changing store/team associations where applicable
+- Activating and deactivating accounts
+- Reviewing changes before confirmation when appropriate
+
+Allow the Owner to create and manage other Owner accounts.
+
+**Protect the currently active Owner account:** it must not be possible to deactivate the current Owner or remove the Owner role from their own account through this interface. Other Owner accounts remain manageable.
+
+Deactivation must preserve historical activity and associated reservations/orders. Do not implement real authentication, account provisioning, password handling, email sending, or invitations. Clearly indicate that user creation and changes are simulated.
+
+Record relevant user-management actions in the mock Activity Log.
+
+### 4. Inventory Management
+
+Provide company-wide inventory visibility across all stores.
+
+Include:
+- Product search by name, SKU, and category
+- Store filtering
+- On-hand, reserved, and available quantities
+- Stock freshness or last-update information if supported by the existing data
+- Low-stock and stock-discrepancy indicators
+- Inventory movement history
+
+Use inventory movements instead of directly replacing stock quantities.
+
+Support three movement types:
+1. Increase stock
+2. Decrease stock
+3. Stock-count correction to the physically counted quantity
+
+Each movement form should include the selected store, product, movement type, quantity or counted quantity as appropriate, a reason, and a review/confirmation step.
+
+Show the previous quantity, movement, and resulting quantity before confirming. Validate inputs and prevent invalid quantities.
+
+For a stock-count correction, calculate the difference between the previous on-hand quantity and the physical count. Record the resulting quantity and movement details in mock state and the Activity Log.
+
+#### Important: Shortages Affecting Existing Reservations
+
+A physical stock correction may reveal that the actual quantity is lower than the quantity needed to fulfill existing reservations.
+
+Do not silently reject the correction, hide the shortage, or automatically cancel reservations.
+
+Instead:
+- Allow the physical stock correction to be recorded.
+- Display a clear warning that reserved demand may exceed available physical stock.
+- Calculate and display the shortage.
+- Show the affected reservations, their quantities, customers or identifiers, and statuses using only available mock fields.
+- Provide an explicit action for each affected reservation:
+  - **Cancel reservation:** require a cancellation reason, update its status using the existing rules, and release reserved stock exactly once.
+  - **Keep reservation:** preserve its status and reserved record, but clearly mark or warn that its quantity is not currently covered by physical stock.
+- Ask for confirmation before cancelling a reservation.
+- Do not imply that keeping a reservation makes the stock available.
+- Update the mock inventory, reservation information, and activity history consistently.
+
+Prevent double stock release and duplicate inventory movements. Use the existing project conventions for reservation calculations and state updates.
+
+### 5. Products & Categories
+
+Provide management screens for products and categories.
+
+Support:
+- Listing and searching
+- Adding new products and categories
+- Editing details
+- Updating SKU, name, category, and other fields already supported by the current model
+- Activating and deactivating products and categories
+- Relevant validation and confirmation dialogs
+
+Do not hard-delete records. Deactivation must preserve historical orders, reservations, inventory movements, and reports.
+
+Do not invent complex product fields that are incompatible with the existing data model.
+
+### 6. Stores
+
+Provide store management for all existing stores.
+
+Support:
+- Listing and viewing store details
+- Adding a store
+- Editing store information
+- Activating or deactivating a store
+- Displaying the store's inventory and relevant operational information
+
+Do not hard-delete stores or their historical data. Clearly warn the Owner about the implications of deactivation if the store has active reservations or pending orders. Do not silently cancel or delete associated records.
+
+### 7. Orders & Reservations
+
+Give the Owner a company-wide view of orders and reservations, with filters for store, status, date, customer or identifier, and responsible employee where supported.
+
+Provide detailed views containing available product, quantity, store, customer, reservation expiry, order status, and activity information.
+
+The Owner may perform permitted management actions, but **must follow the same valid workflow rules as the rest of the application**.
+
+Expected order progression:
+
+Reserved → Confirmed → Preparing → Sent
+
+Cancellation and expiry are separate terminal outcomes subject to their eligibility rules. Never allow invalid transitions such as sending an order before it has been prepared.
+
+Follow existing business rules:
+- Default reservation expiry is 6 hours.
+- Only eligible unconfirmed reservations expire automatically.
+- Extending an eligible reservation adds exactly 6 hours to its current expiry and requires a reason.
+- Confirmed orders must not automatically expire.
+- Cancellation requires a reason.
+- Releasing reserved stock must happen exactly once.
+- Every sensitive action must be recorded in the Activity Log.
+
+Reuse existing reservation and order logic where possible rather than implementing a conflicting second workflow.
+
+### 8. System Settings
+
+Create a System Settings screen for reservation rules and notification preferences supported by the current app.
+
+Reservation settings:
+- Show the current reservation duration, initially 6 hours.
+- Allow the Owner to edit the duration with appropriate validation.
+- Show a review step describing the change before saving.
+- Clearly state that the new duration applies only to reservations created after the setting is saved.
+- Do not change the expiry timestamps of existing reservations.
+- Record the previous and new setting values in the Activity Log.
+
+Notification preferences should be represented as frontend mock settings only. Do not send real notifications or modify backend configuration.
+
+Make it clear that changes are simulated and will reset when the demo state resets or the page reloads, unless the existing frontend already has a safe persistence mechanism.
+
+### 9. Reports
+
+Create a Reports section with operational and commercial reporting.
+
+Include, where mock data supports the metric:
+- Stock levels and low-stock products
+- Inventory movements and stock discrepancies
+- Reservations by status
+- Expired and cancelled reservations
+- Orders by status and store
+- Sales and revenue trends
+- Sales by store
+- Employee or online-team performance
+
+Provide useful filters such as date range, store, product/category, role/employee, and status when relevant to each report.
+
+Ensure displayed totals and charts are consistent with the underlying mock data. Label financial and employee-performance metrics as demo data.
+
+Provide CSV export for the currently filtered report. Generate the file entirely on the frontend, with appropriate column headers and correctly escaped values. Export the filtered dataset, not just the currently visible table page.
+
+If a report has no data, show an appropriate empty state and allow export only if the result can be represented meaningfully.
+
+Do not claim that demo revenue represents actual sales.
+
+### 10. Activity Log
+
+Create a company-wide Activity Log accessible to the Owner.
+
+Record relevant actions by all roles, including:
+- User creation, editing, role changes, activation and deactivation
+- Inventory increases, decreases, and stock-count corrections
+- Stock shortages affecting reservations
+- Reservation creation, extension, confirmation, cancellation, and expiry
+- Order status changes
+- Product, category, and store changes
+- System-setting changes
+
+Each entry should contain, where applicable:
+- Timestamp
+- Actor and actor role
+- Action type
+- Affected entity and identifier
+- Store
+- Previous and new values
+- Reason
+- Relevant reservation or order identifier
+
+Provide filters for date range, store, user/role, product or affected entity, and action type, plus search where appropriate.
+
+Use clear, readable descriptions. Keep historical entries even when a user, product, or store is deactivated.
+
+Do not log every minor UI interaction. Focus on meaningful business actions and changes.
+
+The Activity Log is mock frontend state, not a tamper-proof audit system.
+
+## Phase 3 — Shared UX and Visual Design
+
+Preserve and reuse the existing Sundus Stock visual identity:
+- Olive, cream, and dark brown palette
+- Modern, practical internal business tool
+- Clear hierarchy and readable tables
+- Responsive layouts for desktop, tablet, and mobile
+- Consistent spacing, typography, dialogs, buttons, badges, and empty states
+
+Maintain full English and Arabic support.
+
+Arabic must use correct RTL layout, including navigation, tables, forms, filters, dialogs, and relevant icons/alignment. English must use LTR. Avoid hardcoded left/right positioning where direction-aware styling is appropriate.
+
+Ensure all newly added labels, messages, validation errors, statuses, action confirmations, and empty states are translated in both languages.
+
+Follow the existing language-switching mechanism rather than creating a separate one.
+
+Use accessible labels, visible keyboard focus, and sensible confirmation dialogs for destructive or sensitive actions.
+
+## Phase 4 — Mock Data and State Consistency
+
+Use the existing mock-data structures and state management whenever practical.
+
+Extend the mock data only as needed for Owner features. Keep relationships consistent across stores, products, inventory, reservations, orders, users, and reports.
+
+All user actions should produce coherent visible results during the current demo session. For example:
+- Inventory movements update the relevant displayed quantities.
+- Reservation cancellation releases stock exactly once.
+- Keeping an affected reservation preserves it while showing the shortage warning.
+- Order actions update status only through valid transitions.
+- User and product deactivation affects relevant selection lists appropriately without deleting history.
+- Settings affect newly created mock reservations only.
+- Dashboard and reports reflect the same mock data where relevant.
+- Relevant actions appear in the Activity Log.
+
+No backend, database, external API, real authentication, real invitations, real notifications, or production integrations.
+
+Do not add dependencies unless genuinely necessary and compatible with the existing project.
+
+## Phase 5 — Protect Existing Features
+
+Do not remove, rewrite unnecessarily, or regress the current:
+- Online Agent stock search and reservation flow
+- Agent's own reservations
+- Online Lead team-wide reservations and order monitoring
+- Online Team Management
+- Existing six-hour reservation rules and valid status transitions
+- Existing bilingual experience and role-based navigation
+
+Preserve current behavior unless a change is explicitly required to integrate the Owner UI consistently. Avoid duplicate state sources that make the same inventory or reservation appear differently across roles.
+
+If an existing implementation conflicts with this specification, inspect it carefully and make the smallest safe change. Do not silently change established business rules.
+
+## Phase 6 — Verification
+
+After implementation:
+
+1. Run the project's available type checks, tests, and build commands.
+2. Fix any issues introduced by your changes.
+3. Verify Owner navigation and each major screen.
+4. Verify English and Arabic, including RTL layouts.
+5. Verify responsive behavior on desktop and mobile.
+6. Test inventory increase, decrease, and stock-count correction.
+7. Test a stock correction that creates a shortage affecting reservations, including both cancellation and keeping a reservation with a warning.
+8. Verify cancellation releases stock exactly once.
+9. Test the valid order workflow and ensure invalid transitions are blocked.
+10. Verify new reservation settings affect only newly created reservations.
+11. Verify the active Owner cannot deactivate themselves or remove their own Owner role, while other Owner accounts remain manageable.
+12. Verify filters and CSV export.
+13. Verify that relevant operations appear in the Activity Log.
+14. Recheck existing Online Agent, Online Lead, and Online Team Management flows.
+
+Do not claim a test passed unless it was actually run. If browser interaction or a specific test is unavailable, state that limitation clearly.
+
+## Final Delivery
+
+When finished, provide a concise implementation report stating:
+- Which screens and components were added or modified
+- How Owner demo access works
+- What mock interactions are functional
+- Which checks and tests were actually run and their results
+- Any incomplete items or known limitations
+
+**Final constraints: extend the existing application; frontend only; mock data only; no backend or database changes; preserve all existing Agent and Lead functionality.**

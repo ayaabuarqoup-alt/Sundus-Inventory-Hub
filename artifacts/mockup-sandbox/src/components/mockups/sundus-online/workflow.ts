@@ -1,9 +1,8 @@
 import { activeActors, manageMember, membersFor, seedMembers, type Member, type MemberAction, type MemberCommand } from "./members";
+import { ownerData, ownerTransition, type OwnerData, type OwnerCommand } from "./ownerLogic";
 import {
   initialInventory,
-  products,
   validQuantity,
-  expiry,
   type Draft,
   type Inventory,
   type Reservation,
@@ -27,7 +26,12 @@ export type Action =
 export type Activity = {
   id: string;
   ref: string;
-  action: Action | MemberAction;
+  action: Action | MemberAction | "owner";
+  actorRole?:string;
+  store?:number;
+  product?:number;
+  before?:unknown;
+  after?:unknown;
   actorName?: string[];
   affectedName?: string[];
   description?: [string,string];
@@ -36,12 +40,14 @@ export type Activity = {
   reason?: string;
 };
 export type State = {
+  owner?: OwnerData;
   members?: Member[];
   baseline: Inventory[];
   records: Reservation[];
   activities: Activity[];
 };
 export type Command =
+  | OwnerCommand
   | MemberCommand
   | { kind: "tick" }
   | { kind: "create"; actor: string; draft: Draft; token: string }
@@ -72,6 +78,7 @@ function event(
   user: string,
   time: number,
   reason?: string,
+  previous?: unknown,
 ): State {
   return {
     ...state,
@@ -85,6 +92,10 @@ function event(
         time,
         reason,
         actorName: membersFor(state).find(m => m.id === user)?.name.slice(),
+        actorRole:membersFor(state).find(m=>m.id===user)?.role??"system",
+        store:r.draft.store,product:r.draft.product,
+        before:previous??null,
+        after:action==="extended"?r.expires:r.status,
       },
     ],
   };
@@ -104,7 +115,7 @@ export function reconcile(state: State, now: number): State {
           item.id === r.id ? expired : item,
         ),
       };
-      next = event(next, expired, "expired", "system", r.expires);
+      next = event(next, expired, "expired", "system", r.expires, undefined, r.status);
     }
   }
   return next;
@@ -131,17 +142,22 @@ export function transition(
 ): { state: State; error?: string; record?: Reservation } {
   let state = reconcile(input, now);
   if (command.kind === "tick") return { state };
+  if (command.kind === "owner") return ownerTransition(state,command,now);
   if (command.kind === "member") return manageMember(state, command, now);
   const member = activeActors(membersFor(state)).find(a => a.id === command.actor);
   if (!member)
     return { state, error: "permission" };
   if (command.kind === "create") {
+    if(!["online_agent","online_lead","owner"].includes(member.role))return {state,error:"permission"};
     const duplicate = state.records.find((r) => r.token === command.token);
     if (duplicate)
       return duplicate.actorId === command.actor
         ? { state, record: duplicate }
         : { state, error: "permission" };
     const { draft } = command;
+    const catalog=ownerData(state);
+    const product=catalog.products.find(p=>p.id===draft.product);
+    if(!product?.active||!catalog.stores.some(s=>s.id===draft.store&&s.active)||!catalog.categories.some(c=>c.name[0]===product.category[0]&&c.active))return {state,error:"inactive"};
     const stock = inventoryFor(state).find(
       (i) => i.product === draft.product && i.store === draft.store,
     );
@@ -156,8 +172,8 @@ export function transition(
       status: "Reserved",
       created: now,
       changed: now,
-      expires: expiry(now),
-      total: products[draft.product].price * Number(draft.qty),
+      expires: now+catalog.duration*HOUR,
+      total: product.price * Number(draft.qty),
       token: command.token,
     };
     state = event(
@@ -170,8 +186,12 @@ export function transition(
     return { state, record };
   }
   const r = state.records.find((item) => item.id === command.id);
-  if (!r || !(r.actorId === member.id || (member.role === "online_lead" && membersFor(state).some(m => m.id === r.actorId && m.team === member.team)))) return { state, error: "permission" };
+  if (!r || !(member.role==="owner" || r.actorId === member.id || (member.role === "online_lead" && membersFor(state).some(m => m.id === r.actorId && m.team === member.team)))) return { state, error: "permission" };
   if (!eligible(r, command.action, now)) return { state, error: "transition" };
+  if(command.action==="sent"){
+    const item=inventoryFor(state).find(i=>i.product===r.draft.product&&i.store===r.draft.store);
+    if(!item||item.available+item.reserved<Number(r.draft.qty))return {state,error:"shortage"};
+  }
   const reason = command.reason?.trim();
   if (["extended", "cancelled"].includes(command.action) && !reason)
     return { state, error: "reason" };
@@ -195,6 +215,7 @@ export function transition(
     command.actor,
     now,
     reason,
+    command.action==="extended"?r.expires:r.status,
   );
   return { state, record };
 }

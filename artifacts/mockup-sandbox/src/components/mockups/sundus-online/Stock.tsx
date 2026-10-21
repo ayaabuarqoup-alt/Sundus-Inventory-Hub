@@ -1,8 +1,13 @@
 import {useState} from 'react';
+import {useCatalog} from './CatalogContext';
+import {useContext} from 'react';
+import {CatalogContext} from './CatalogContext';
 import {Search,Armchair,ArrowRight,Info,Package} from 'lucide-react';
-import {products,stores,matches,validQuantity,type Inventory} from './data';
+import {matches,validQuantity,type Inventory} from './data';
 import {Fresh,type T} from './ui';
-export function Stock({inventory,ar,t,onReserve,state,reset}:{inventory:Inventory[];ar:boolean;t:T;onReserve:(product:number,store:number,qty:string)=>void;state:string;reset:()=>void}){
+export function Stock({inventory:allInventory,ar,t,onReserve,state,reset}:{inventory:Inventory[];ar:boolean;t:T;onReserve:(product:number,store:number,qty:string)=>void;state:string;reset:()=>void}){
+ const {products,stores,categories}=useCatalog();const catalog=useContext(CatalogContext);
+ const inventory=allInventory.filter(i=>catalog.stores[i.store]?.active&&products[i.product]?.active&&categories.some(c=>c.active&&c.name[0]===products[i.product].category[0]));
  const [search,setSearch]=useState('');const [store,setStore]=useState('all');const [qty,setQty]=useState('1');const [selected,setSelected]=useState(0);
  const quantityOK=validQuantity(qty,Number.MAX_SAFE_INTEGER);
  const filtered=products.filter(p=>matches(p,search)&&inventory.some(i=>i.product===p.id&&(store==='all'||i.store===Number(store))&&quantityOK&&i.available>=Number(qty)));

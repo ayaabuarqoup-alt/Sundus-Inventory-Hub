@@ -1,8 +1,7 @@
 import { useState } from "react";
+import { useCatalog } from "./CatalogContext";
 import { isLead, memberActionNames, seedMembers, type Member } from "./members";
 import {
-  products,
-  stores,
   customers,
   type Reservation,
   type Status,
@@ -26,6 +25,7 @@ export const statusNames: Record<Status, [string, string]> = {
   Expired: ["Expired", "منتهي"],
 };
 const actionNames: Record<Activity["action"], [string, string]> = {
+  owner:["Owner management","إدارة المالك"],
   ...memberActionNames,
   created: ["Reservation created", "إنشاء الحجز"],
   confirmed: ["Reservation confirmed", "تأكيد الحجز"],
@@ -57,7 +57,7 @@ function History({
         .sort((a, b) => b.time - a.time)
         .map((e) => (
           <li key={e.id}>
-            <strong>{t(...actionNames[e.action])}</strong> · <bdi>{e.ref}</bdi>
+            <strong>{t(...(e.description??actionNames[e.action]))}</strong> · <bdi>{e.ref}</bdi>
             <small>
               {e.actorName?.[ar?1:0] ?? userName(e.user, ar)} · {dateText(e.time, ar)}
             </small>
@@ -186,6 +186,7 @@ export function Team({
   run,
 }: Props) {
   const lead = isLead(members,actor);
+  const {products,stores}=useCatalog();
   const current = members.find(m=>m.id===actor);
   const teammates = members.filter(m=>m.team===current?.team);
   const displayName = (id:string) => members.find(m=>m.id===id)?.name[ar?1:0] ?? userName(id,ar);
@@ -237,6 +238,7 @@ export function Team({
   };
   const act = (action: Exclude<Action, "created" | "expired">) => {
     if (!detail) return;
+    if(action==="cancelled"&&!window.confirm(t("Cancel this reservation? Reserved stock will be released once.","إلغاء هذا الحجز؟ تُحرر الكمية المحجوزة مرة واحدة.")))return;
     const result = run({ kind: "act", actor, id: detail.id, action, reason });
     setFeedback(
       result.error === "reason"
@@ -442,6 +444,7 @@ export function Team({
             {t(...statusNames[detail.status])}
           </span>
           <Summary
+            total={detail.total}
             draft={{ ...detail.draft, name: customerName(detail) }}
             ar={ar}
             t={t}

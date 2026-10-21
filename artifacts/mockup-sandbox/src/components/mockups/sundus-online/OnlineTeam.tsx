@@ -10,6 +10,9 @@ import { activeActors, isLead, safeScreen } from "./members";
 import { MemberManagement } from "./MemberManagement";
 import { dateText } from "./ui";
 import { type Draft } from "./data";
+import { Owner } from "./Owner";
+import { isOwner, ownerData, roleNames } from "./ownerLogic";
+import { CatalogContext } from "./CatalogContext";
 
 export function OnlineTeam() {
   const [ar, setAr] = useState(
@@ -26,11 +29,12 @@ export function OnlineTeam() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [token, setToken] = useState("");
   const [flow, setFlow] = useState(0);
-  const { inventory, records, activities, members, now, advance, run, commit } =
+  const { state, inventory, records, activities, members, now, advance, run, commit } =
     useInventory();
   const t = (en: string, arabic: string) => (ar ? arabic : en);
   const offline = mockOffline || realOffline;
   const lead = isLead(members,actor);
+  const owner = isOwner(state,actor);
   useEffect(() => {
     if (safeScreen(screen,members,actor) !== screen) setScreen("stock");
     if (!activeActors(members).some(m=>m.id===actor)) {
@@ -69,7 +73,7 @@ export function OnlineTeam() {
     if (records.some((r) => r.draft === draft)) setDraft(null);
   };
   return (
-    <div
+    <CatalogContext.Provider value={ownerData(state)}><div
       className="sundus online"
       dir={ar ? "rtl" : "ltr"}
       lang={ar ? "ar" : "en"}
@@ -87,7 +91,7 @@ export function OnlineTeam() {
           </span>
         </div>
         <div className="nav-current">
-          {t("Online team", "الفريق الإلكتروني")}
+          {owner?t("Owner workspace","مساحة المالك"):t("Online team", "الفريق الإلكتروني")}
         </div>
         <div className="row">
           <span className="chip connection">
@@ -112,12 +116,12 @@ export function OnlineTeam() {
         <div className="pagehead">
           <div className="eyebrow">
             {t("Sundus Home & Living", "سندس للمنزل والحياة")} /{" "}
-            {lead
+            {owner?t("Owner","المالك"):lead
               ? t("Online lead", "مسؤول المبيعات الإلكترونية")
               : t("Online agent", "موظف المبيعات الإلكترونية")}
           </div>
           <h1>
-            {screen === "stock"
+            {owner?t("Sundus Stock. The company view.","سندس ستوك. رؤية الشركة."):screen === "stock"
               ? t(
                   "A little clarity. More in stock.",
                   "المخزون واضح. والعمل أسهل.",
@@ -139,8 +143,14 @@ export function OnlineTeam() {
               "بيانات وهمية. لا طلبات أو رسائل حقيقية. في الذاكرة فقط؛ تُصفّر عند إعادة التحميل.",
             )}
           </span>
+          <label className="owner-role-switch">
+            {t("Demo role / teammate","الدور التجريبي / الموظف")}
+            <select aria-label={t("Switch demo role","تبديل الدور التجريبي")} value={actor} onChange={e=>switchActor(e.target.value)}>
+              {activeActors(members).map(a=><option key={a.id} value={a.id}>{a.name[ar?1:0]} · {t(...roleNames[a.role])}</option>)}
+            </select>
+          </label>
         </div>
-        <nav
+        {!owner&&<nav
           className="team-nav"
           aria-label={t("Online team navigation", "تنقل الفريق الإلكتروني")}
         >
@@ -173,7 +183,7 @@ export function OnlineTeam() {
               {t("Activity log", "سجل النشاط")}
             </button>
           )}
-        </nav>
+        </nav>}
         {offline && (
           <p className="note warning" role="status">
             {t(
@@ -182,7 +192,8 @@ export function OnlineTeam() {
             )}
           </p>
         )}
-        {screen === "stock" && (
+        {owner&&<Owner key={actor} state={state} actor={actor} ar={ar} t={t} now={now} offline={offline} run={run}/>}
+        {!owner&&screen === "stock" && (
           <>
             {draft && (
               <div className="row" style={{ marginBottom: 20 }}>
@@ -201,7 +212,7 @@ export function OnlineTeam() {
             />
           </>
         )}
-        {screen === "reserve" && draft && (
+        {!owner&&screen === "reserve" && draft && (
           <Reserve
             key={flow}
             draft={draft}
@@ -219,7 +230,7 @@ export function OnlineTeam() {
             commit={() => commit(draft, token, offline, scenario, actor)}
           />
         )}
-        {screen === "team" && (
+        {!owner&&screen === "team" && (
           <Team
             members={members}
             key={actor}
@@ -255,9 +266,7 @@ export function OnlineTeam() {
             {activeActors(members).map((a) => (
               <option value={a.id} key={a.id}>
                 {a.name[ar ? 1 : 0]} ·{" "}
-                {a.role === "online_lead"
-                  ? t("Online lead", "مسؤول المبيعات الإلكترونية")
-                  : t("Online agent", "موظف المبيعات الإلكترونية")}
+                {t(...roleNames[a.role])}
               </option>
             ))}
           </select>
@@ -322,7 +331,7 @@ export function OnlineTeam() {
           </small>
         </div>
       </footer>
-    </div>
+    </div></CatalogContext.Provider>
   );
 }
 export default OnlineTeam;

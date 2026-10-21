@@ -2,7 +2,7 @@ import type { State } from "./workflow";
 
 export type MemberStatus = "active" | "inactive" | "pending";
 export type Member = {
-  id: string; name: readonly string[]; role: "online_agent" | "online_lead" | "owner";
+  id: string; name: readonly string[]; role: "online_agent" | "online_lead" | "owner" | "store_manager" | "store_staff"; store?:number;
   team: string; status: MemberStatus; previousStatus?: "active" | "pending";
   method: "email" | "phone"; email: string; phone: string; notes: string;
   added: number; addedBy: string; token?: string;
@@ -35,14 +35,18 @@ export function seedMembers(now: number): Member[] {
     ["lead-dalia", "Dalia Salim · fictional", "داليا سليم · وهمية", "online_lead", "active"],
     ["agent-nour", "Nour · fictional", "نور · وهمية", "online_agent", "inactive"],
     ["agent-rami", "Rami · fictional", "رامي · وهمي", "online_agent", "pending"],
+    ["owner-salma", "Salma Haddad · fictional", "سلمى حداد · وهمية", "owner", "active"],
+    ["owner-karim", "Karim Haddad · fictional", "كريم حداد · وهمي", "owner", "active"],
+    ["store-hala", "Hala Mansour · fictional", "هالة منصور · وهمية", "store_manager", "active"],
+    ["store-sami", "Sami Farah · fictional", "سامي فرح · وهمي", "store_staff", "active"],
   ].map(([id,en,ar,role,status]) => ({
     id, name:[en,ar], role:role as Member["role"], status:status as MemberStatus,
-    team:"online-a", method:"email", email:`${id}@example.invalid`, phone:"", notes:"",
+    team:"online-a", store:role.startsWith("store_")?0:undefined, method:"email", email:`${id}@example.invalid`, phone:"", notes:"",
     added:now - 7 * 86400000, addedBy:"lead-dalia", previousStatus:"active",
   }));
 }
 export const membersFor = (state: State) => state.members ?? seedMembers(0);
-export const activeActors = (members: Member[]) => members.filter(m => m.status === "active" && m.role !== "owner");
+export const activeActors = (members: Member[]) => members.filter(m => m.status === "active" && ["online_agent","online_lead","owner"].includes(m.role));
 export const isLead = (members: Member[], actor: string) => members.some(m => m.id === actor && m.role === "online_lead" && m.status === "active");
 export const safeScreen = (screen: string, members: Member[], actor: string) =>
   ["management", "activity"].includes(screen) && !isLead(members, actor) ? "stock" : screen;
@@ -79,6 +83,7 @@ export function manageMember(state: State, c: MemberCommand, now: number): { sta
   return {state:{...state,members:target ? members.map(m => m.id === next.id ? next : m) : [...members,next],activities:[...state.activities,{
     id:`event-${state.activities.length+1}`,ref:next.id,action:c.action,user:c.actor,time:now,
     actorName:[...lead.name], affectedName:[...next.name], description:memberActionNames[c.action],
+    actorRole:lead.role,before:target??null,after:next,store:next.store,
     reason:"reason" in c ? c.reason?.trim() : undefined,
   }]}};
 }

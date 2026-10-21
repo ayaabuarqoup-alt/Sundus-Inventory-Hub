@@ -1,0 +1,34 @@
+.online .owner-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;align-items:start}
+.online .owner-role-switch{margin:0;min-width:min(100%,260px);font-size:12px}
+.online .owner-role-switch select{margin-top:5px;font-size:12px;min-height:40px}
+.online .owner-nav{display:grid;gap:5px;position:sticky;top:18px;padding:12px;background:var(--sage);border-radius:18px}
+.online .owner-nav button{justify-content:start;text-align:start;border:0;background:transparent;font-size:13px;padding:13px}
+.online .owner-nav button.active{background:var(--olive);color:var(--cream)}
+.online .owner-content{min-width:0}
+.online .owner-content h2{font-size:27px;margin:8px 0 16px}
+.online .owner-content p{margin-block:10px}
+.online .owner-content h3{margin-block:14px 8px}
+.online .owner-content .history p{overflow-wrap:anywhere}
+.online .owner-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.online .owner-metric{border:1px solid var(--line);padding:20px 16px;border-radius:16px;background:var(--cream)}
+.online .owner-metric strong{display:block;font-size:30px;line-height:1.4;color:var(--olive);font-variant-numeric:tabular-nums}
+.online .owner-metric small{display:block}
+.online .owner-table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;margin:18px 0}
+.online .owner-table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+.online .owner-table th,.online .owner-table td{text-align:start;padding:13px 14px;border-bottom:1px solid var(--line)}
+.online .owner-table th{background:var(--sage);font-size:12px}
+.online .owner-table td strong,.online .owner-table td small{display:block}
+.online .owner-table tr:last-child td{border-bottom:0}
+.online .owner-table td small{color:var(--muted)}
+.online .owner-table button{padding:7px 12px;font-size:12px;min-height:36px}
+.online .owner-content .card{padding:24px}
+.online .owner-content .row{flex-wrap:wrap}
+.online .owner-content .warning{border-inline-start:4px solid #a86436}
+.online .owner-split{display:grid;grid-template-columns:1.3fr 1fr;gap:18px}
+.online .owner-form{display:grid;gap:14px}
+.online .owner-form label{margin:0}
+.online .owner-form textarea{font:inherit;padding:12px}
+.online .owner-review{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;padding:15px;background:var(--sage);border-radius:12px;font:inherit}
+.online :focus-visible{outline:3px solid var(--olive);outline-offset:3px}
+@media(max-width:1000px){.online .owner-layout{grid-template-columns:1fr}.online .owner-nav{position:static;display:flex;flex-wrap:wrap}.online .owner-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:767px){.online .owner-split,.online .owner-metrics{grid-template-columns:1fr}.online .owner-content .card{padding:17px}.online .owner-nav button{flex:1 1 40%}}

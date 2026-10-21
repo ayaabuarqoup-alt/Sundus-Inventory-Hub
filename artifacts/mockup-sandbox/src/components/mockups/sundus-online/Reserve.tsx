@@ -1,8 +1,9 @@
 import { useState } from "react";
+import { useCatalog } from "./CatalogContext";
+import { useContext } from "react";
+import { CatalogContext } from "./CatalogContext";
 import { Check, Clock, ArrowLeft, AlertCircle } from "lucide-react";
 import {
-  products,
-  stores,
   customers,
   conversations,
   validQuantity,
@@ -35,6 +36,9 @@ export function Reserve({
   onAnother,
   commit,
 }: Props) {
+  const catalog=useCatalog();
+  const {products,stores,duration}=catalog;
+  const activeStores=useContext(CatalogContext).stores;
   const [step, setStep] = useState<"edit" | "review" | "done">("edit");
   const [error, setError] = useState("");
   const [record, setRecord] = useState<Reservation>();
@@ -51,6 +55,7 @@ export function Reserve({
     return "";
   };
   const errors: Record<string, string> = {
+    inactive:t("This product, category or store is inactive. Choose an active option.","الصنف أو الفئة أو الفرع غير فعال. اختر خياراً فعالاً."),
     quantity: t(
       "Enter a positive whole quantity within current availability.",
       "أدخل كمية صحيحة موجبة ضمن المخزون المتوفر حالياً.",
@@ -90,7 +95,7 @@ export function Reserve({
                 "أُنشئ كمحجوز بانتظار تأكيد الزبون. افتح الحجوزات للحالة الحالية وإجراءات الطلب.",
               )}
             </p>
-            <Summary draft={record.draft} ar={ar} t={t} />
+            <Summary draft={record.draft} ar={ar} t={t} total={record.total}/>
             <div className="note stack" style={{ marginTop: 20 }}>
               <strong>
                 {t("Initial expiry", "الانتهاء الأولي")} ·{" "}
@@ -101,8 +106,8 @@ export function Reserve({
               </span>
               <span>
                 {t(
-                  "Exactly six hours from creation, using the demo clock.",
-                  "ست ساعات تماماً من وقت الإنشاء، حسب الساعة التجريبية.",
+                  `${(record.expires-record.created)/3600000} hours from creation, using the demo clock.`,
+                  `${(record.expires-record.created)/3600000} ساعة من الإنشاء، حسب الساعة التجريبية.`,
                 )}
               </span>
             </div>
@@ -166,7 +171,7 @@ export function Reserve({
                       change({ product: Number(e.target.value) })
                     }
                   >
-                    {products.map((p) => (
+                    {products.filter(p=>p.active&&catalog.categories.some(c=>c.active&&c.name[0]===p.category[0])).map((p) => (
                       <option value={p.id} key={p.id}>
                         {p.name[ar ? 1 : 0]} · {p.sku}
                       </option>
@@ -180,7 +185,7 @@ export function Reserve({
                     onChange={(e) => change({ store: Number(e.target.value) })}
                   >
                     {stores.map((s, i) => (
-                      <option value={i} key={s[0]}>
+                      <option value={i} key={s[0]} disabled={!activeStores[i].active}>
                         {s[ar ? 1 : 0]}
                       </option>
                     ))}
@@ -298,8 +303,8 @@ export function Reserve({
                 <Summary draft={draft} ar={ar} t={t} />
                 <p className="note" style={{ marginTop: 20 }}>
                   {t(
-                    "Creating starts a six-hour Reserved hold, not a confirmed order. Confirm the customer’s order separately in reservations. Availability is checked again on creation.",
-                    "الإنشاء يبدأ حجزاً لمدة ست ساعات، وليس طلباً مؤكداً. أكّد طلب الزبون لاحقاً في الحجوزات. يُفحص المتوفر مجدداً عند الإنشاء.",
+                    `Creating starts a ${duration}-hour Reserved hold, not a confirmed order. Confirm separately in reservations. Availability is checked again on creation.`,
+                    `الإنشاء يبدأ حجزاً لمدة ${duration} ساعة وليس طلباً مؤكداً. أكّد الطلب بشكل منفصل في الحجوزات. يُفحص التوفر مجدداً عند الإنشاء.`,
                   )}
                 </p>
                 <div className="row form-actions">
@@ -357,7 +362,7 @@ export function Reserve({
         <div className="note row" style={{ background: "var(--cream)" }}>
           <Clock size={24} />
           <div>
-            <strong>{t("Held for 6 hours", "حجز لمدة ٦ ساعات")}</strong>
+            <strong>{t(`Held for ${duration} hours`, `حجز لمدة ${duration} ساعات`)}</strong>
             <p>
               {t(
                 "Expiry is calculated at creation using the demo clock. Confirm the order separately in reservations.",

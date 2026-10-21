@@ -38,3 +38,21 @@ Online leads may manage only online agents assigned to their own team, never own
 **Why:** The user's team-management brief requires scoped account management without authentication or messaging integration.
 
 **How to apply:** Keep permissions in action handlers as well as navigation, exclude inactive/pending members from active demo identities, and do not silently activate a pending invitation through reactivation.
+
+Owner scope now includes nine sections in the same frontend demo, sharing state with online roles. Owners may manage other owners but cannot deactivate or demote their currently active account.
+
+**Why:** The Owner brief explicitly expands the earlier role/screen scope while requiring existing online behavior to remain intact.
+
+**How to apply:** Do not treat earlier online-only or three-screen limits as constraints on Owner work; retain frontend-only boundaries until explicitly authorized otherwise.
+
+Physical-count corrections may reveal stock below reserved demand. Record the actual count and show the shortage without automatically cancelling reservations. Keeping a reservation does not restore physical availability.
+
+**Why:** The Owner brief distinguishes recording physical truth from allocating stock; rejecting corrections would hide shortages.
+
+**How to apply:** Prevent new over-reservation while allowing shortage corrections, require explicit reasoned cancellation, and release reserved demand exactly once.
+
+Owners may change the default reservation duration for future reservations only; existing expiry timestamps remain unchanged and extensions still add exactly six hours.
+
+**Why:** The Owner settings requirement explicitly separates configurable initial duration from established extension rules.
+
+**How to apply:** Keep duration changes prospective and record old/new settings in activity history. Financial and employee metrics remain clearly labeled demo data.

@@ -47,6 +47,7 @@ export function useInventory() {
     return run({ kind: "create", draft, token, actor });
   };
   return {
+    state,
     members: membersFor(state),
     inventory: inventoryFor(state),
     records: state.records,
