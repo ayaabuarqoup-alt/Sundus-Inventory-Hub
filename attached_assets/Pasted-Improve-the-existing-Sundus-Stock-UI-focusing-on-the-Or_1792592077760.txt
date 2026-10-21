@@ -1,0 +1,48 @@
+Improve the existing Sundus Stock UI, focusing on the Orders & Reservations experience. The current interface feels cluttered, the order cards contain too much information, and adding or editing orders is not intuitive.
+
+**First inspect the current implementation and screenshot. Refactor the existing UI rather than rebuilding the app. Keep the current functionality, mock data, business rules, branch logic, and role permissions.**
+
+### 1. Simplify the orders list
+- Use clean, consistent cards with clear visual hierarchy and comfortable spacing.
+- Each card should show only the essential information: order number, customer name, status, creation date, product count, and involved branches when applicable.
+- Use readable status badges with consistent colors.
+- Provide clearly labeled actions such as “View details” and “Edit order” when editing is allowed.
+- Move detailed product tables, branch allocations, and other secondary information into the order details view.
+- Keep search, filters, and date filtering accessible above the list.
+- Make the list easy to scan on desktop and mobile.
+
+### 2. Make creating an order intuitive
+Use a clear, step-by-step layout within one screen:
+1. Enter or select customer details and their city/area.
+2. Search for products and add them to a single cart.
+3. Display all cart items in a clean table or stacked mobile cards, with product name, SKU, requested quantity, available quantity, quantity controls, and a remove action.
+4. Show the nearest suitable branch recommendation and proposed multi-branch allocations in a separate, clearly labeled section.
+5. Provide a compact order summary and two distinct final actions:
+   - “Reserve for customer”
+   - “Confirm order for preparation”
+
+Make it obvious how to add products, change quantities, remove products, review allocations, and submit the entire order. Do not create an order until the employee submits the reviewed cart.
+
+### 3. Improve order details and editing
+- Organize the details into clear sections: Customer, Products, Branch allocations, and Order status.
+- Display branch-level allocated quantities and preparation statuses without duplicating the parent order.
+- Provide a prominent “Edit order” action for authorized employees while the order remains editable.
+- In edit mode, reuse the same cart interface used for creating orders.
+- Provide clear Save changes and Cancel actions.
+- Show understandable validation messages for insufficient stock, changed allocations, and required customer approval.
+- Disable editing for Sent, Cancelled, and Expired orders.
+
+### 4. Visual design and usability
+- Maintain the existing brand style, but improve contrast, readability, spacing, alignment, and typography.
+- Avoid dense text, tiny tables, excessive information inside cards, and unnecessary nested panels.
+- Use consistent button styles and clear labels. Make primary actions visually distinct from secondary actions.
+- Keep Arabic and English, correct RTL/LTR behavior, and responsive layouts.
+- Ensure that employees can understand the next action without opening multiple screens unnecessarily.
+
+### 5. Important constraints
+- Preserve all existing business logic, stock consistency, reservation expiry rules, customer-approval requirements, multi-branch allocation, reports, and role permissions.
+- Keep the app frontend-only with mock data. Do not add a backend or database.
+- Do not remove working features or invent new workflows.
+- Make focused changes to the existing codebase.
+
+After implementation, run the existing build, type checks, and tests. Check the order list, cart, order details, editing, Arabic RTL, mobile layout, and role-specific actions. Report the files changed and any remaining issues.

@@ -19,6 +19,7 @@ export const modules: ModuleMap = {
   "./components/mockups/sundus-online/OnlineTeam.tsx": () => import("../components/mockups/sundus-online/OnlineTeam.tsx"),
   "./components/mockups/sundus-online/OrderEditControl.tsx": () => import("../components/mockups/sundus-online/OrderEditControl.tsx"),
   "./components/mockups/sundus-online/OrderGroups.tsx": () => import("../components/mockups/sundus-online/OrderGroups.tsx"),
+  "./components/mockups/sundus-online/OrderPresentation.tsx": () => import("../components/mockups/sundus-online/OrderPresentation.tsx"),
   "./components/mockups/sundus-online/Owner.tsx": () => import("../components/mockups/sundus-online/Owner.tsx"),
   "./components/mockups/sundus-online/OwnerCharts.tsx": () => import("../components/mockups/sundus-online/OwnerCharts.tsx"),
   "./components/mockups/sundus-online/OwnerDashboard.tsx": () => import("../components/mockups/sundus-online/OwnerDashboard.tsx"),

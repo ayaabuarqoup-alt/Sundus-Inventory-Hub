@@ -4,6 +4,7 @@ import { type State, type Command } from "./workflow";
 import { roleNames } from "./ownerLogic";
 import type { Member } from "./members";
 export type OwnerProps = {
+  blockedConfirmation?: string[];
   scope?: number;
   branchEmployees?: boolean;
   state: State;
@@ -189,7 +190,10 @@ export function ReviewDialog({
             <button
               type="button"
               onClick={() => {
-                if (finalActions) { onClose(); return; }
+                if (finalActions) {
+                  onClose();
+                  return;
+                }
                 setStep(false);
                 setError("");
               }}
@@ -197,11 +201,15 @@ export function ReviewDialog({
               {t("Back to edit", "العودة للتعديل")}
             </button>
           )}
-          {step && finalActions ? finalActions : <button className="primary" disabled={offline}>
-            {step
-              ? t("Confirm change", "تأكيد التغيير")
-              : t("Review change", "مراجعة التغيير")}
-          </button>}
+          {step && finalActions ? (
+            finalActions
+          ) : (
+            <button className="primary" disabled={offline}>
+              {step
+                ? t("Confirm change", "تأكيد التغيير")
+                : t("Review change", "مراجعة التغيير")}
+            </button>
+          )}
         </div>
       </form>
     </dialog>

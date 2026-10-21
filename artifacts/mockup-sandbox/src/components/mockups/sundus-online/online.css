@@ -1,4 +1,5 @@
 @import "../sundus/_group.css";
+@import "./orders.css";
 .online .member-list { display: grid; gap: 12px; }
 .online .member-card { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto; gap:20px; align-items:center; padding:22px; border:1px solid var(--line); border-radius:16px; background:var(--cream); overflow-wrap:anywhere; }
 .online .member-card h3 { margin:8px 0; }

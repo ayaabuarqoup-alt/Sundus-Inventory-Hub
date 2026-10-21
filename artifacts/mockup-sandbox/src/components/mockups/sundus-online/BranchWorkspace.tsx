@@ -6,6 +6,7 @@ import { OwnerOrders } from "./OwnerOrders";
 import { OwnerReports, OwnerActivity } from "./OwnerReports";
 import { OwnerManage } from "./OwnerManage";
 import type { OwnerProps } from "./OwnerUI";
+import { approvalMissing } from "./OrderPresentation";
 export function BranchWorkspace(p: OwnerProps) {
   const owner = isOwner(p.state, p.actor),
     member = branchMember(p.state, p.actor),
@@ -32,6 +33,9 @@ export function BranchWorkspace(p: OwnerProps) {
     state,
     scope,
     branchEmployees: true,
+    blockedConfirmation: state.records
+      .filter((r) => approvalMissing(r, p.state.groups))
+      .map((r) => r.id),
     run: (c) => {
       if (scope !== undefined && !commandInScope(p.state, c, scope))
         return { state: p.state, error: "permission" };

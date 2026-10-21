@@ -3,7 +3,6 @@ import { ownerData, heldStatus } from "./ownerLogic";
 import { eligible, inventoryFor, type Action } from "./workflow";
 import { statusNames } from "./Team";
 import {
-  Table,
   Empty,
   Field,
   ReviewDialog,
@@ -12,9 +11,13 @@ import {
   type OwnerProps,
 } from "./OwnerUI";
 import { OwnerHistory } from "./OwnerReports";
-import { OrderGroups } from "./OrderGroups";
+import {
+  OrderCards,
+  OrderDetailSections,
+  approvalMissing,
+} from "./OrderPresentation";
 import { OrderEditControl } from "./OrderEditControl";
-import { uniqueOrderCount } from "./branches";
+import { uniqueOrderCount, orderKey } from "./branches";
 export function OwnerOrders(p: OwnerProps) {
   const { state, ar, t, actor, now, run, offline } = p,
     d = ownerData(state);
@@ -44,6 +47,14 @@ export function OwnerOrders(p: OwnerProps) {
         .includes(search.toLowerCase()),
   );
   const detail = state.records.find((r) => r.id === selected);
+  const blocked =
+    !!detail &&
+    (p.blockedConfirmation?.includes(detail.id) ||
+      approvalMissing(detail, state.groups));
+  const matchingParents = new Set(rows.map(orderKey));
+  const parentRows = state.records.filter((r) =>
+    matchingParents.has(orderKey(r)),
+  );
   const actions: Record<
     Exclude<Action, "created" | "expired">,
     [string, string]
@@ -68,18 +79,21 @@ export function OwnerOrders(p: OwnerProps) {
           : t("BRANCH WORKFLOW", "سير عمل الفرع")}
       </div>
       <h2>{t("Orders & Reservations", "الطلبات والحجوزات")}</h2>
-      <p className="note">
-        {t(
-          "Edit active orders from their overview or details. Any Sent, Cancelled or Expired portion locks the entire order. Branch managers edit only their assigned branch.",
-          "عدّل الطلبات النشطة من ملخصها أو تفاصيلها. أي جزء أُرسل أو أُلغي أو انتهى يمنع تعديل الطلب كاملاً. مدير الفرع يعدّل فرعه فقط.",
-        )}
-      </p>
-      <p className="note">
-        {t(
-          "Reserved → Confirmed → Preparing → Sent. Only Reserved auto-expires. Cancellation requires a reason; every change is logged.",
-          "محجوز ← مؤكد ← قيد التجهيز ← أُرسل. المحجوز فقط ينتهي تلقائياً. الإلغاء يتطلب سبباً؛ تُسجل كل التغييرات.",
-        )}
-      </p>
+      <details>
+        <summary>{t("Workflow & permissions", "سير العمل والصلاحيات")}</summary>
+        <p className="note">
+          {t(
+            "Edit active orders from their overview or details. Any Sent, Cancelled or Expired portion locks the entire order. Branch managers edit only their assigned branch.",
+            "عدّل الطلبات النشطة من ملخصها أو تفاصيلها. أي جزء أُرسل أو أُلغي أو انتهى يمنع تعديل الطلب كاملاً. مدير الفرع يعدّل فرعه فقط.",
+          )}
+        </p>
+        <p className="note">
+          {t(
+            "Reserved → Confirmed → Preparing → Sent. Only Reserved auto-expires. Cancellation requires a reason; every change is logged.",
+            "محجوز ← مؤكد ← قيد التجهيز ← أُرسل. المحجوز فقط ينتهي تلقائياً. الإلغاء يتطلب سبباً؛ تُسجل كل التغييرات.",
+          )}
+        </p>
+      </details>
       <div className="reservation-filters">
         <Field
           label={t(
@@ -158,56 +172,34 @@ export function OwnerOrders(p: OwnerProps) {
         {uniqueOrderCount(rows)} {t("unique orders", "طلبات فريدة")} ·{" "}
         {rows.length} {t("reservation lines", "أسطر حجز")}
       </p>
-      <OrderGroups
+      <OrderCards
         controls={(id) => <OrderEditControl {...p} id={id} />}
-        records={rows}
-        groups={state.groups}
-        scope={p.scope}
+        records={parentRows}
+        onSelect={setSelected}
         t={t}
         ar={ar}
       />
-      <Table
-        headers={[
-          t("Reference / customer", "المرجع / الزبون"),
-          t("Product / store", "الصنف / الفرع"),
-          t("Quantity", "الكمية"),
-          t("Status", "الحالة"),
-          t("Employee", "الموظف"),
-          t("Details", "التفاصيل"),
-        ]}
-      >
-        {rows
-          .slice()
-          .reverse()
-          .map((r) => (
-            <tr key={r.id}>
-              <td>
-                <bdi>{r.id}</bdi>
-                <small>{r.draft.name}</small>
-              </td>
-              <td>
-                {d.products[r.draft.product].name[ar ? 1 : 0]}
-                <small>{d.stores[r.draft.store].name[ar ? 1 : 0]}</small>
-              </td>
-              <td>{r.draft.qty}</td>
-              <td>
-                <span className={`status-badge status-${r.status}`}>
-                  {t(...statusNames[r.status])}
-                </span>
-              </td>
-              <td>{memberName(state.members, r.actorId, ar)}</td>
-              <td>
-                <button onClick={() => setSelected(r.id)}>
-                  {t("View details", "عرض التفاصيل")}
-                </button>
-              </td>
-            </tr>
-          ))}
-      </Table>
       {!rows.length && <Empty t={t} />}
       {detail && (
-        <section className="card sage">
-          {!detail.groupId && <OrderEditControl {...p} id={detail.id} />}
+        <section className="order-workflow-detail">
+          <OrderDetailSections
+            records={state.records.filter(
+              (r) => orderKey(r) === orderKey(detail),
+            )}
+            groups={state.groups}
+            scope={p.scope}
+            selected={detail.id}
+            controls={(id) => <OrderEditControl {...p} id={id} />}
+            onSelect={setSelected}
+            t={t}
+            ar={ar}
+          />
+          <h3>
+            {t(
+              "Selected allocation · actions & history",
+              "التوزيع المحدد · الإجراءات والسجل",
+            )}
+          </h3>
           {detail.groupId && (
             <p className="note">
               {t("Company order", "طلب الشركة")}: <bdi>{detail.groupId}</bdi> ·{" "}
@@ -234,40 +226,46 @@ export function OwnerOrders(p: OwnerProps) {
                 </span>
               ))}
           </div>
-          <p>
-            {d.products[detail.draft.product].name[ar ? 1 : 0]} ·{" "}
-            {detail.draft.qty} {t("units", "قطعة")} ·{" "}
-            {d.stores[detail.draft.store].name[ar ? 1 : 0]}
-          </p>
-          <p>
-            {detail.draft.name} · {detail.draft.contact} ·{" "}
-            {detail.draft.conversation}
-          </p>
-          <p>
-            {t("Customer city / area", "مدينة / منطقة الزبون")}:{" "}
-            {detail.draft.city ??
-              t(
-                "Not recorded in this historical demo record",
-                "غير مسجلة في هذا السجل التجريبي التاريخي",
+          <details className="order-line-metadata">
+            <summary>
+              {t("Line information & timestamps", "معلومات السطر والمواعيد")}
+            </summary>
+            <p>
+              {d.products[detail.draft.product].name[ar ? 1 : 0]} ·{" "}
+              {detail.draft.qty} {t("units", "قطعة")} ·{" "}
+              {d.stores[detail.draft.store].name[ar ? 1 : 0]}
+            </p>
+            <p>
+              {detail.draft.name} · {detail.draft.contact} ·{" "}
+              {detail.draft.conversation}
+            </p>
+            <p>
+              {t("Customer city / area", "مدينة / منطقة الزبون")}:{" "}
+              {detail.draft.city ??
+                t(
+                  "Not recorded in this historical demo record",
+                  "غير مسجلة في هذا السجل التجريبي التاريخي",
+                )}
+            </p>
+            <p>
+              {t("Created", "أُنشئ")}:{" "}
+              <Timestamp time={detail.created} ar={ar} /> ·{" "}
+              {t("Reservation expiry", "انتهاء الحجز")}:{" "}
+              <Timestamp time={detail.expires} ar={ar} />
+            </p>
+            <p>
+              {t("Status / responsible employee", "الحالة / الموظف المسؤول")}:{" "}
+              {t(...statusNames[detail.status])} ·{" "}
+              {memberName(state.members, detail.actorId, ar)}
+            </p>
+            <p>
+              {t(
+                "Demo order value (not revenue until sent)",
+                "قيمة الطلب التجريبية (ليست إيراداً حتى الإرسال)",
               )}
-          </p>
-          <p>
-            {t("Created", "أُنشئ")}: <Timestamp time={detail.created} ar={ar} />{" "}
-            · {t("Reservation expiry", "انتهاء الحجز")}:{" "}
-            <Timestamp time={detail.expires} ar={ar} />
-          </p>
-          <p>
-            {t("Status / responsible employee", "الحالة / الموظف المسؤول")}:{" "}
-            {t(...statusNames[detail.status])} ·{" "}
-            {memberName(state.members, detail.actorId, ar)}
-          </p>
-          <p>
-            {t(
-              "Demo order value (not revenue until sent)",
-              "قيمة الطلب التجريبية (ليست إيراداً حتى الإرسال)",
-            )}
-            : {detail.total.toLocaleString()} ILS
-          </p>
+              : {detail.total.toLocaleString()} ILS
+            </p>
+          </details>
           {stock && stock.available < 0 && heldStatus(detail.status) && (
             <p className="note warning">
               {t(
@@ -283,6 +281,7 @@ export function OwnerOrders(p: OwnerProps) {
                 key={key}
                 disabled={
                   offline ||
+                  (key === "confirmed" && !!blocked) ||
                   !eligible(detail, key as Action, now) ||
                   (state.members?.find((m) => m.id === actor)?.role ===
                     "store_staff" &&
@@ -297,11 +296,21 @@ export function OwnerOrders(p: OwnerProps) {
               </button>
             ))}
           </div>
-          <h3>{t("Record history", "سجل العملية")}</h3>
-          <OwnerHistory
-            {...p}
-            entries={state.activities.filter((e) => e.ref === detail.id)}
-          />
+          {detail.status === "Reserved" && blocked && (
+            <p className="note warning" role="status">
+              {t(
+                "Confirmation is unavailable: customer approval is missing. Edit the order and record approval of the revised quantities first.",
+                "التأكيد غير متاح: موافقة الزبون مفقودة. عدّل الطلب وسجّل الموافقة على الكميات المعدلة أولاً.",
+              )}
+            </p>
+          )}
+          <details>
+            <summary>{t("Record history", "سجل العملية")}</summary>
+            <OwnerHistory
+              {...p}
+              entries={state.activities.filter((e) => e.ref === detail.id)}
+            />
+          </details>
         </section>
       )}
       {detail && action && (

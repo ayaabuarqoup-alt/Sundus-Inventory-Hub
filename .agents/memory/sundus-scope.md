@@ -80,3 +80,9 @@ Order edits are allowed before terminal outcomes, with atomic stock revalidation
 **Why:** The editing brief requires safe stock changes and clear handling of already-preparing orders without partial application.
 
 **How to apply:** Credit existing holds during validation, preserve original expiry deadlines, and prohibit editing parents containing Sent, Cancelled or Expired portions. Use mock nearest-first proposals with manual overrides, never live-location claims.
+
+Orders UI should show one concise parent card, with allocations and history in details. Creation and editing share a single clearly stepped cart.
+
+**Why:** The user explicitly found the earlier order cards cluttered and order creation/editing unintuitive.
+
+**How to apply:** Keep filters above the list and essential summary fields on cards; avoid reintroducing per-line duplicate cards or dense allocation tables in the list.

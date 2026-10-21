@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AllocateOrder, type EditCart } from "./AllocateOrder";
 import {
   canEditOrder,
@@ -9,9 +9,19 @@ import {
 import type { OwnerProps } from "./OwnerUI";
 export function OrderEditControl(p: OwnerProps & { id: string }) {
   const [edit, setEdit] = useState<EditCart>();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (edit) dialog.current?.showModal();
+    return () => dialog.current?.close();
+  }, [edit]);
   if (edit)
     return (
-      <div className="card">
+      <dialog
+        ref={dialog}
+        className="member-dialog order-edit-dialog"
+        onCancel={() => setEdit(undefined)}
+        aria-label={p.t("Edit order", "تعديل الطلب")}
+      >
         <button onClick={() => setEdit(undefined)}>
           {p.t(
             "Cancel editing · discard draft",
@@ -24,7 +34,7 @@ export function OrderEditControl(p: OwnerProps & { id: string }) {
           scenario="normal"
           onOrders={() => setEdit(undefined)}
         />
-      </div>
+      </dialog>
     );
   if (!canEditOrder(p.state, p.id, p.actor, p.scope)) return null;
   return (
@@ -46,10 +56,8 @@ export function OrderEditControl(p: OwnerProps & { id: string }) {
       }}
     >
       {p.t(
-        p.scope === undefined
-          ? "Edit whole order"
-          : "Edit this branch’s allocation",
-        p.scope === undefined ? "تعديل الطلب كاملاً" : "تعديل توزيع هذا الفرع",
+        p.scope === undefined ? "Edit order" : "Edit this branch’s allocation",
+        p.scope === undefined ? "تعديل الطلب" : "تعديل توزيع هذا الفرع",
       )}
     </button>
   );

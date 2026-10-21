@@ -1,9 +1,13 @@
 import { useState } from "react";
 import { useCatalog } from "./CatalogContext";
-import { OrderGroups } from "./OrderGroups";
+import {
+  OrderCards,
+  OrderDetailSections,
+  approvalMissing,
+} from "./OrderPresentation";
 import { OrderEditControl } from "./OrderEditControl";
 import type { OrderGroup } from "./allocations";
-import { uniqueOrderCount } from "./branches";
+import { uniqueOrderCount, orderKey } from "./branches";
 import { isLead, memberActionNames, seedMembers, type Member } from "./members";
 import { customers, type Reservation, type Status } from "./data";
 import {
@@ -320,12 +324,15 @@ export function Team({
         )}
       </p>
       {lead && (
-        <p className="note">
-          {t(
-            "Demo thresholds: expiry within 1h · preparation after 2h Confirmed · dispatch after 3h Preparing. Timed from the latest status change.",
-            "حدود التجربة: انتهاء خلال ساعة · تأخر التجهيز بعد ساعتين من التأكيد · تأخر الإرسال بعد ٣ ساعات من بدء التجهيز. تُحسب من آخر تغيير للحالة.",
-          )}
-        </p>
+        <details>
+          <summary>{t("Attention thresholds", "حدود المتابعة")}</summary>
+          <p className="note">
+            {t(
+              "Demo thresholds: expiry within 1h · preparation after 2h Confirmed · dispatch after 3h Preparing. Timed from the latest status change.",
+              "حدود التجربة: انتهاء خلال ساعة · تأخر التجهيز بعد ساعتين من التأكيد · تأخر الإرسال بعد ٣ ساعات من بدء التجهيز. تُحسب من آخر تغيير للحالة.",
+            )}
+          </p>
+        </details>
       )}
       <div className="reservation-filters">
         <label>
@@ -425,7 +432,7 @@ export function Team({
           "عدّل الطلبات المؤهلة من ملخصها أو تفاصيلها. لا يمكن تعديل طلب يحتوي أي جزء أُرسل أو أُلغي أو انتهى.",
         )}
       </p>
-      <OrderGroups
+      <OrderCards
         controls={(id) => (
           <OrderEditControl
             state={state}
@@ -438,47 +445,17 @@ export function Team({
             id={id}
           />
         )}
-        records={visible.filter(
-          (r) => r.groupId && filtered.some((f) => f.groupId === r.groupId),
+        records={visible.filter((r) =>
+          filtered.some((f) => orderKey(f) === orderKey(r)),
         )}
-        groups={groups}
+        onSelect={(id) => {
+          setSelected(id);
+          setReason("");
+          setFeedback("");
+        }}
         ar={ar}
         t={t}
       />
-      <div className="reservation-list">
-        {[...filtered].reverse().map((r) => (
-          <article key={r.id} className="reservation-row">
-            <div>
-              <span className={`status-badge status-${r.status}`}>
-                {t(...statusNames[r.status])}
-              </span>{" "}
-              <bdi>{r.id}</bdi>
-              <h3>{products[r.draft.product].name[ar ? 1 : 0]}</h3>
-              <small>
-                {customerName(r)} · {r.draft.qty} {t("units", "قطعة")} ·{" "}
-                {stores[r.draft.store][ar ? 1 : 0]}
-              </small>
-              <small>
-                {displayName(r.actorId)} · {t("Created", "أُنشئ")}{" "}
-                {dateText(r.created, ar)}
-              </small>
-              {r.status === "Reserved" && <strong>{remaining(r)}</strong>}
-              {(lead || alert(r) === "expiry") && alert(r) && (
-                <p className="note warning">{urgencyName(alert(r))}</p>
-              )}
-            </div>
-            <button
-              onClick={() => {
-                setSelected(r.id);
-                setReason("");
-                setFeedback("");
-              }}
-            >
-              {t("View details", "عرض التفاصيل")}
-            </button>
-          </article>
-        ))}
-      </div>
       {!filtered.length && (
         <div className="note">
           <h3>{t("Nothing here just yet.", "لا شيء هنا بعد.")}</h3>
@@ -492,21 +469,39 @@ export function Team({
       )}
       {detail && (
         <section
-          className="card sage team-detail"
+          className="order-workflow-detail team-detail"
           aria-label={t("Reservation details", "تفاصيل الحجز")}
         >
-          {!detail.groupId && (
-            <OrderEditControl
-              state={state}
-              actor={actor}
-              ar={ar}
-              t={t}
-              now={now}
-              offline={offline}
-              run={run}
-              id={detail.id}
-            />
-          )}
+          <OrderDetailSections
+            records={visible.filter((r) => orderKey(r) === orderKey(detail))}
+            groups={groups}
+            selected={detail.id}
+            controls={(id) => (
+              <OrderEditControl
+                state={state}
+                actor={actor}
+                ar={ar}
+                t={t}
+                now={now}
+                offline={offline}
+                run={run}
+                id={id}
+              />
+            )}
+            onSelect={(id) => {
+              setSelected(id);
+              setReason("");
+              setFeedback("");
+            }}
+            t={t}
+            ar={ar}
+          />
+          <h3>
+            {t(
+              "Selected allocation · actions & history",
+              "التوزيع المحدد · الإجراءات والسجل",
+            )}
+          </h3>
           <div className="row between">
             <h2>
               <bdi>{detail.id}</bdi>
@@ -536,29 +531,37 @@ export function Team({
           <span className={`status-badge status-${detail.status}`}>
             {t(...statusNames[detail.status])}
           </span>
-          <Summary
-            total={detail.total}
-            draft={{ ...detail.draft, name: customerName(detail) }}
-            ar={ar}
-            t={t}
-          />
-          <p>
-            {t("Responsible", "المسؤول")}: {displayName(detail.actorId)}
-          </p>
-          <p>
-            {t("Created", "أُنشئ")}: {dateText(detail.created, ar)}
-          </p>
-          <p>
-            {t("Reservation expiry", "انتهاء الحجز")}:{" "}
-            {dateText(detail.expires, ar)}{" "}
-            {detail.status === "Reserved"
-              ? ` · ${remaining(detail)}`
-              : t(" · not an active countdown", " · ليست مهلة فعالة")}
-          </p>
-          <p>
-            {t("Status changed", "تغيرت الحالة")}:{" "}
-            {dateText(detail.changed, ar)}
-          </p>
+          <details className="order-line-metadata">
+            <summary>
+              {t("Line information & timestamps", "معلومات السطر والمواعيد")}
+            </summary>
+            <Summary
+              total={detail.total}
+              draft={{ ...detail.draft, name: customerName(detail) }}
+              ar={ar}
+              t={t}
+            />
+            <p>
+              {t("Responsible", "المسؤول")}: {displayName(detail.actorId)}
+            </p>
+            <p>
+              {t("Created", "أُنشئ")}: {dateText(detail.created, ar)}
+            </p>
+            <p>
+              {t("Reservation expiry", "انتهاء الحجز")}:{" "}
+              {dateText(detail.expires, ar)}{" "}
+              {detail.status === "Reserved"
+                ? ` · ${remaining(detail)}`
+                : t(" · not an active countdown", " · ليست مهلة فعالة")}
+            </p>
+            <p>
+              {t("Status changed", "تغيرت الحالة")}:{" "}
+              {dateText(detail.changed, ar)}
+            </p>
+          </details>
+          {(lead || alert(detail) === "expiry") && alert(detail) && (
+            <p className="note warning">{urgencyName(alert(detail))}</p>
+          )}
           <p className="note">
             {t(
               "Confirm and extend: Reserved before expiry only. Cancel: Reserved, Confirmed or Preparing only. Confirmed orders never auto-expire.",
@@ -579,7 +582,11 @@ export function Team({
           <div className="row form-actions">
             <button
               className="primary"
-              disabled={offline || !eligible(detail, "confirmed", now)}
+              disabled={
+                offline ||
+                !eligible(detail, "confirmed", now) ||
+                approvalMissing(detail, groups)
+              }
               onClick={() => act("confirmed")}
             >
               {t("Confirm order", "تأكيد الطلب")}
@@ -597,6 +604,14 @@ export function Team({
               {t("Cancel reservation", "إلغاء الحجز")}
             </button>
           </div>
+          {detail.status === "Reserved" && approvalMissing(detail, groups) && (
+            <p className="note warning" role="status">
+              {t(
+                "Confirmation is unavailable until customer approval is recorded. Edit the order to approve the revised quantities.",
+                "التأكيد غير متاح قبل تسجيل موافقة الزبون. عدّل الطلب لاعتماد الكميات المعدلة.",
+              )}
+            </p>
+          )}
           <div className="note form-actions">
             <strong>
               {t("Store simulation · demo only", "محاكاة الفرع · تجربة فقط")}
@@ -621,12 +636,14 @@ export function Team({
               {feedback}
             </p>
           )}
-          <h3>{t("Reservation history", "سجل الحجز")}</h3>
-          <History
-            entries={entries.filter((e) => e.ref === detail.id)}
-            ar={ar}
-            t={t}
-          />
+          <details>
+            <summary>{t("Reservation history", "سجل الحجز")}</summary>
+            <History
+              entries={entries.filter((e) => e.ref === detail.id)}
+              ar={ar}
+              t={t}
+            />
+          </details>
         </section>
       )}
     </section>
