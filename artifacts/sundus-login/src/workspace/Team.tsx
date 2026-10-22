@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AddEmployee } from "./AddEmployee";
 import { actionReasonMissing } from "./actionGates";
 import { useCatalog } from "./CatalogContext";
 import {
@@ -220,6 +221,7 @@ export function Team({
   run,
 }: Props) {
   const lead = isLead(members, actor);
+  const [addingEmployee,setAddingEmployee]=useState(false);
   const { products, stores } = useCatalog();
   const current = members.find((m) => m.id === actor);
   const teammates = members.filter((m) => m.team === current?.team);
@@ -323,6 +325,8 @@ export function Team({
   };
   return (
     <section className="card">
+      {lead&&<button className="primary" disabled={offline} onClick={()=>setAddingEmployee(true)}>{t("Add employee","إضافة موظف")}</button>}
+      {lead&&addingEmployee&&<AddEmployee ar={ar} onlineOnly close={()=>setAddingEmployee(false)}/>}
       <div className="eyebrow">
         {lead
           ? t("TEAM WORKSPACE", "مساحة الفريق")

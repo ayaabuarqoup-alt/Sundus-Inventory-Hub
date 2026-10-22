@@ -145,12 +145,14 @@ route("post", "/employees", async (req, res) => {
     // Same lock order as workspace mutations: prevent membership changes racing a snapshot.
     await db.query("SELECT id FROM sundus_live_state WHERE id=1 FOR UPDATE");
     const actor = (await account(db, req))!;
-    if (actor.role !== "owner") fail(403, "Only the owner can add employees.");
+    if (!["owner","online_lead"].includes(actor.role)) fail(403, "Only the owner or an online lead can add employees.");
     const body = SundusCreateEmployeeBody.parse(req.body);
+    if (actor.role === "online_lead" && (body.role !== "online_agent" || body.storeId || !actor.team))
+      fail(403, "Online leads can only add online agents to their own team.");
     const name = body.name.trim(), email = identifier(body.email);
     if (!name) fail(400, "Enter the employee's name.");
     if (body.pin !== body.confirm) fail(400, "The PINs don’t match.");
-    const assigned = await assignment(db, body.role, body.storeId, "central");
+    const assigned = await assignment(db, body.role, body.storeId, actor.role === "online_lead" ? actor.team! : "central");
     if (!body.role.startsWith("store_") && body.storeId) fail(400, "Online employees cannot be assigned a branch.");
     await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [email]);
     const duplicate = await db.query(`SELECT 1 FROM app_users WHERE lower(email)=$1

@@ -69,6 +69,24 @@ test("fixed six-digit auth and live relational workspace: atomicity, scopes, rel
     assert.equal((await post("/sundus-auth/employees",{...employee,email:employee.email.toUpperCase()},ownerCookie)).status,409,"duplicate normalized email rejected");
     const employeeCookie = await login(employee.email);
     assert.equal((await snapshot(employeeCookie)).actor,newEmployee.body.id,"new account can sign in and access workspace");
+    const leadEmployee={...employee,name:`${prefix}-lead-agent`,email:`${prefix}-lead-agent@example.invalid`,role:"online_agent",storeId:null};
+    identifiers.push(leadEmployee.email);
+    const originalLeadTeam=(await pool.query("SELECT team FROM sundus_auth_accounts WHERE id=$1",[lead.id])).rows[0].team;
+    await pool.query("UPDATE sundus_auth_accounts SET team=$1 WHERE id=$2",[`${prefix}-team`,lead.id]);
+    const leadCreated=await post("/sundus-auth/employees",{...leadEmployee,team:"forged-other-team"},leadCookie);
+    assert.equal(leadCreated.status,201,"online lead creates real agent");
+    authIds.push(leadCreated.body.id);
+    fixtureUsers.push((await pool.query("SELECT user_id FROM app_users WHERE email=$1",[leadEmployee.email])).rows[0].user_id);
+    assert.equal(leadCreated.body.team,`${prefix}-team`,"team is derived from authenticated lead, never client");
+    assert.equal(leadCreated.body.role,"online_agent");
+    const createdAgentCookie=await login(leadEmployee.email);
+    assert.equal((await snapshot(createdAgentCookie)).actor,leadCreated.body.id,"lead-created account can sign in");
+    for(const role of ["online_lead","store_manager","store_staff"])
+      assert.equal((await post("/sundus-auth/employees",{...leadEmployee,role},leadCookie)).status,403,"lead cannot escalate access");
+    assert.equal((await post("/sundus-auth/employees",{...leadEmployee,storeId:String(storeIds[0])},leadCookie)).status,403);
+    assert.equal((await post("/sundus-auth/employees",leadEmployee,agentCookie)).status,403,"agents cannot create accounts");
+    assert.equal((await post("/sundus-auth/employees",leadEmployee,leadCookie)).status,409,"duplicate lead-created email rejected");
+    await pool.query("UPDATE sundus_auth_accounts SET team=$1 WHERE id=$2",[originalLeadTeam,lead.id]);
     assert.equal((await command(ownerCookie,{kind:"tick"}).unset("X-Sundus-Request")).status,403);
     assert.equal((await command(ownerCookie,{kind:"tick"}).set("Origin","https://evil.invalid")).status,403);
     assert.equal((await command(agentCookie,{kind:"member",action:"agent_added"})).status,400);

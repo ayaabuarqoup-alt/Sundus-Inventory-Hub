@@ -7,6 +7,7 @@ import { useSundusAccount, useSundusLogin, useSundusLogout, useSundusChangePin, 
 import { SignedInWorkspace } from "./SignedInWorkspace";
 import { pinPairValid } from "./auth-input";
 import { clearStaffCounts } from "./workspace/staffCountTools";
+import { AddEmployee } from "./workspace/AddEmployee";
 import "./sundus.css";
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 }, mutations: { retry: false } } });
@@ -52,7 +53,7 @@ function TeamAccess() {
             <button className="primary full" disabled={login.isPending}>{login.isPending?t("Signing in…","جارٍ الدخول…"):t("Sign in","دخول")}<ArrowRight size={18}/></button>
           </form><div className="spacer"/><button className="full" aria-expanded={help} onClick={()=>setHelp(!help)}>{t("Forgot your PIN?","نسيت رمز الدخول؟")}</button>
           {help&&<p className="note" style={{marginTop:12}}>{t("Ask your manager for a private PIN reset link. No email or SMS is sent automatically.","اطلب من مديرك رابطاً خاصاً لإعادة تعيين الرمز. لا يُرسل بريد أو رسالة تلقائياً.")}</p>}
-          <div className="spacer"/><p className="muted">{t("Use your assigned account. Only the owner can create employee accounts; no public signup.","استخدم حسابك المخصص. المالك فقط يمكنه إنشاء حسابات الموظفين؛ لا تسجيل عام.")}</p>
+          <div className="spacer"/><p className="muted">{t("Use your assigned account. The owner and authorized online leads create employee accounts; no public signup.","استخدم حسابك المخصص. ينشئ المالك ومسؤولو الفريق الإلكتروني المصرّح لهم حسابات الموظفين؛ لا تسجيل عام.")}</p>
         </>}
       </section></div>}
     </main></div></div>;
@@ -66,10 +67,13 @@ function Account({user,t,run}:{user:Person;t:Translate;run:Runner}) {
     </form></section></div>{["owner","store_manager","online_lead"].includes(user.role)&&<Access user={user} t={t} run={run}/>}</div>;
 }
 function Access({user,t,run}:{user:Person;t:Translate;run:Runner}) {
+  const [addingEmployee,setAddingEmployee]=useState(false);
   const query=useSundusAccess(),action=useSundusUserAction();const[link,setLink]=useState("");
   const[edit,setEdit]=useState<Person|null>(null),[role,setRole]=useState<Role>("store_staff");
   const complete=async(work:Promise<IssuedLink>)=>{setLink("");const result=await work;if(result.fragment)setLink(`${location.origin}/${result.fragment}`);await query.refetch();};
-  return <section className="card stack"><h2>{t("Team access","صلاحيات الفريق")}</h2><p className="muted">{t("Fixed account roster. No new accounts or invitations can be created.","قائمة حسابات ثابتة. لا يمكن إنشاء حسابات أو دعوات جديدة.")}</p>
+  return <section className="card stack"><h2>{t("Team access","صلاحيات الفريق")}</h2><p className="muted">{t("The owner can add employees. Online leads can add online agents to their own team. Public signup is disabled.","يمكن للمالك إضافة موظفين، ولمسؤول الفريق الإلكتروني إضافة موظفين إلكترونيين إلى فريقه. التسجيل العام معطّل.")}</p>
+    {["owner","online_lead"].includes(user.role)&&<button className="primary" onClick={()=>setAddingEmployee(true)}>{t("Add employee","إضافة موظف")}</button>}
+    {addingEmployee&&["owner","online_lead"].includes(user.role)&&<AddEmployee ar={t("en","ar")==="ar"} onlineOnly={user.role==="online_lead"} close={()=>setAddingEmployee(false)}/>}
     {query.isError?<p role="alert">{t("Unable to load access details.","تعذّر تحميل الصلاحيات.")}<button onClick={()=>query.refetch()}>{t("Retry","إعادة المحاولة")}</button></p>:query.isLoading?<p>{t("Loading…","جارٍ التحميل…")}</p>:query.data?.users.map(person=><div className="access-row" key={person.id}><div><strong>{person.name}</strong><p dir="ltr">{person.identifier}</p><small>{t(...roleLabels[person.role])} · {person.active?t("Active","نشط"):t("Inactive","غير نشط")}</small></div><div className="row">
       <button disabled={action.isPending||!person.active} onClick={()=>void run(()=>complete(action.mutateAsync({data:{id:person.id,action:"reset"}})))}>{t("Reset PIN","إعادة تعيين الرمز")}</button>
       {user.role==="owner"&&person.id!==user.id&&<><button onClick={()=>{setEdit(person);setRole(person.role);}}>{t("Edit role","تعديل الدور")}</button><button disabled={action.isPending} onClick={()=>void run(()=>complete(action.mutateAsync({data:{id:person.id,action:person.active?"deactivate":"activate"}})))}>{person.active?t("Deactivate","تعطيل"):t("Activate","تفعيل")}</button></>}

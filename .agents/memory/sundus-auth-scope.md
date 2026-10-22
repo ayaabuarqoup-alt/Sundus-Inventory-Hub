@@ -3,15 +3,15 @@ name: Sundus real team access
 description: Owner-controlled employee creation and authentication for the live database workspace.
 ---
 
-The seven supplied accounts remain the initial team, using six-digit PINs. The user subsequently explicitly authorized the owner to create additional real employee login accounts from User Management. No public signup or invitation-based account creation.
+The seven supplied accounts remain the initial team, using six-digit PINs. The user authorized the Owner to add employee accounts and subsequently authorized Online Leads to activate their Add Employee form. No public signup or invitation-based account creation.
 
-**Why:** The explicit owner-only Add New request supersedes the seven-account cap, but not the ban on public registration.
+**Why:** The latest request extends employee creation to Online Leads, but does not grant them permission to create other leads, managers, staff, or owners.
 
-**How to apply:** Only owners may create employees; branch roles require a branch, online roles belong to the central team. Preserve six-digit validation, bilingual design, rate limits and protected sessions. Never store supplied identities, PINs or other credentials in memory or committed provisioning scripts.
+**How to apply:** Owners may create employee roles; Online Leads may create only online agents in their own server-derived team. Branch roles require a branch. Preserve six-digit validation, bilingual design, rate limits and protected sessions. Never store supplied identities, PINs or other credentials in memory or committed provisioning scripts.
 
 Production provisioning remains an operator-controlled action, not public signup or first-visitor setup. Existing-account PIN resets do not authorize creating additional accounts.
 
-**Why:** New employees must be deliberately created by the owner; there is no authorized production-account provisioning or messaging integration yet.
+**Why:** New employees must be deliberately created by an authorized Owner or Online Lead; there is no public provisioning or messaging integration.
 
 **How to apply:** Require a deliberate approved provisioning path before live rollout. Never log or put reset tokens, session tokens, PINs, or personal account details into memory.
 
