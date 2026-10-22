@@ -9,6 +9,12 @@ The seven supplied accounts remain the initial team, using six-digit PINs. The u
 
 **How to apply:** Owners may create employee roles; Online Leads may create only online agents in their own server-derived team. Branch roles require a branch. Preserve six-digit validation, bilingual design, rate limits and protected sessions. Never store supplied identities, PINs or other credentials in memory or committed provisioning scripts.
 
+Online Leads are also authorized to view and manage their team employees and see online sales statistics across branches. Employee removal means revoking access, not deleting the account or its sales history; name edits and reactivation are allowed within the same team.
+
+**Why:** The user requested an Employees tab with add/remove management and online sales statistics. Preserving historical records is necessary for reliable reporting; this does not authorize company-wide employee access or role promotion.
+
+**How to apply:** Enforce the team boundary on the server. Revoked sessions stay revoked after reactivation. Distinguish completed online sales from walk-in sales and show unknown historical prices as incomplete, not zero or current catalog estimates.
+
 Production provisioning remains an operator-controlled action, not public signup or first-visitor setup. Existing-account PIN resets do not authorize creating additional accounts.
 
 **Why:** New employees must be deliberately created by an authorized Owner or Online Lead; there is no public provisioning or messaging integration.

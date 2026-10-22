@@ -40,6 +40,8 @@ import type {
   SundusCompleteStaffSale200,
   SundusManagerDashboard200,
   SundusManagerDashboardParams,
+  SundusOnlineSales200,
+  SundusOnlineSalesParams,
   SundusPreparation200,
   SundusPreparationCommand200,
   SundusPreparationCommand409,
@@ -77,6 +79,84 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSundusOnlineSalesUrl = (params?: SundusOnlineSalesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/sundus-workspace/online-sales?${stringifiedParams}` : `/api/sundus-workspace/online-sales`
+}
+
+export const sundusOnlineSales = async (params?: SundusOnlineSalesParams, options?: Parameters<typeof customFetch>[1]): Promise<SundusOnlineSales200> => {
+
+  return customFetch<SundusOnlineSales200>(getSundusOnlineSalesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSundusOnlineSalesQueryKey = (params?: SundusOnlineSalesParams,) => {
+    return [
+    `/api/sundus-workspace/online-sales`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSundusOnlineSalesQueryOptions = <TData = Awaited<ReturnType<typeof sundusOnlineSales>>, TError = ErrorType<AuthFailure>>(params?: SundusOnlineSalesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof sundusOnlineSales>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSundusOnlineSalesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sundusOnlineSales>>> = ({ signal }) => sundusOnlineSales(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sundusOnlineSales>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SundusOnlineSalesQueryResult = NonNullable<Awaited<ReturnType<typeof sundusOnlineSales>>>
+export type SundusOnlineSalesQueryError = ErrorType<AuthFailure>
+
+
+
+export function useSundusOnlineSales<TData = Awaited<ReturnType<typeof sundusOnlineSales>>, TError = ErrorType<AuthFailure>>(
+ params?: SundusOnlineSalesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof sundusOnlineSales>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSundusOnlineSalesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getSundusManagerDashboardUrl = (params?: SundusManagerDashboardParams,) => {
   const normalizedParams = new URLSearchParams();

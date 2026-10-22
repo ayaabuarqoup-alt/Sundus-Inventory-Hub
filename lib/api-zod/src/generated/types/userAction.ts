@@ -11,6 +11,11 @@ import type { UserActionAction } from './userActionAction';
 export interface UserAction {
   id: string;
   action: UserActionAction;
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  name?: string;
   role?: Role;
   /**
      * @maxLength 100

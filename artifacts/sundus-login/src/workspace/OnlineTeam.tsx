@@ -11,13 +11,15 @@ import { CatalogContext } from "./CatalogContext";
 import { BranchWorkspace } from "./BranchWorkspace";
 import { branchMember } from "./branches";
 import { AllocateOrder } from "./AllocateOrder";
+import { OnlineEmployees } from "./OnlineEmployees";
+import { OnlineSales } from "./OnlineSales";
 
 export function OnlineTeam({ accountId, ar, setAr, accountControls, feedback }: {
   accountId: string; ar: boolean; setAr: (value: boolean) => void; accountControls: ReactNode; feedback: ReactNode;
 }) {
   const live = useInventory(accountId);
   const { state, actor, members, inventory, records, activities, now, run } = live;
-  const [screen, setScreen] = useState<"stock" | "allocate" | "team" | "activity">("allocate");
+  const [screen, setScreen] = useState<"stock" | "allocate" | "team" | "activity" | "employees" | "sales">("allocate");
   const [offline, setOffline] = useState(!navigator.onLine);
   const [cartEntry, setCartEntry] = useState<{ id: string; product: number; quantity: number }>();
   useEffect(() => {
@@ -51,6 +53,8 @@ export function OnlineTeam({ accountId, ar, setAr, accountControls, feedback }: 
           <button className={screen === "allocate" ? "active" : ""} onClick={() => setScreen("allocate")}>{t("Order cart", "سلة الطلب")}</button>
           <button className={screen === "team" ? "active" : ""} onClick={() => setScreen("team")}>{lead ? t("Team reservations", "حجوزات الفريق") : t("My reservations", "حجوزاتي")}</button>
           {lead && <button className={screen === "activity" ? "active" : ""} onClick={() => setScreen("activity")}>{t("Activity log", "سجل النشاط")}</button>}
+          {lead && <button className={screen === "employees" ? "active" : ""} onClick={() => setScreen("employees")}>{t("Employees", "الموظفون")}</button>}
+          {lead && <button className={screen === "sales" ? "active" : ""} onClick={() => setScreen("sales")}>{t("Online sales statistics", "إحصاءات مبيعات الأونلاين")}</button>}
         </nav>}
         {owner && <Owner state={state} actor={actor} ar={ar} t={t} now={now} offline={busy} run={run}/>}
         {branch && <BranchWorkspace state={state} actor={actor} ar={ar} t={t} now={now} offline={busy} run={run}/>}
@@ -61,6 +65,8 @@ export function OnlineTeam({ accountId, ar, setAr, accountControls, feedback }: 
             onCart={(product, quantity) => { setCartEntry({ id: crypto.randomUUID(), product, quantity: Number(quantity) }); setScreen("allocate"); }}/>}
           {screen === "team" && <Team state={state} groups={state.groups} members={members} records={records} entries={activities} actor={actor} ar={ar} t={t} now={now} offline={busy} run={run}/>}
           {screen === "activity" && <ActivityLog members={members} entries={activities} ar={ar} t={t}/>}
+          {lead && screen === "employees" && <OnlineEmployees actor={actor} ar={ar} t={t} offline={busy}/>}
+          {lead && screen === "sales" && <OnlineSales actor={actor} t={t}/>}
         </>}
       </>}
     </main>

@@ -243,11 +243,17 @@ export const UserActionAction = {
   deactivate: 'deactivate',
   activate: 'activate',
   role: 'role',
+  profile: 'profile',
 } as const;
 
 export interface UserAction {
   id: string;
   action: UserActionAction;
+  /**
+     * @minLength 1
+     * @maxLength 150
+     */
+  name?: string;
   role?: Role;
   /**
      * @maxLength 100
@@ -493,6 +499,17 @@ export interface PreparationCommand {
   /** @maxItems 200 */
   lines?: PreparationCommandLinesItem[];
 }
+
+export type SundusOnlineSalesParams = {
+from?: string;
+to?: string;
+};
+
+export type SundusOnlineSales200Data = { [key: string]: unknown };
+
+export type SundusOnlineSales200 = {
+  data: SundusOnlineSales200Data;
+};
 
 export type SundusManagerDashboardParams = {
 /**

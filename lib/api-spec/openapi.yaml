@@ -20,6 +20,28 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /sundus-workspace/online-sales:
+    get:
+      operationId: sundusOnlineSales
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: from, in: query, schema: { type: string } }
+        - { name: to, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Team-scoped online sales across branches, with saved revenue only
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object, additionalProperties: true }
+        default:
+          description: Access or validation error
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthFailure" }
   /sundus-workspace/manager:
     get:
       operationId: sundusManagerDashboard
@@ -497,7 +519,8 @@ components:
       required: [id, action]
       properties:
         id: { type: string, format: uuid }
-        action: { type: string, enum: [reset, deactivate, activate, role] }
+        action: { type: string, enum: [reset, deactivate, activate, role, profile] }
+        name: { type: string, minLength: 1, maxLength: 150 }
         role: { $ref: "#/components/schemas/Role" }
         storeId: { type: [string, "null"], maxLength: 100 }
         team: { type: [string, "null"], maxLength: 100 }

@@ -7,6 +7,7 @@ import { account, transaction, AuthError, fail } from "../lib/sundus-auth";
 import { hydrate, mirror, scopedState, type Metadata } from "../lib/live-workspace";
 import { commandSchema } from "../lib/live-command";
 import staffSales from "./sundus-staff-sales";
+import onlineSales from "./sundus-online-sales";
 import preparation from "./sundus-preparation";
 import { flowActive } from "../lib/preparation";
 import manager from "./sundus-manager";
@@ -27,6 +28,7 @@ router.use((req, res, next) => {
 router.use("/staff-sales", staffSales);
 router.use("/preparation", preparation);
 router.use(manager);
+router.use(onlineSales);
 router.all(["/", "/command"], async (req, res) => {
   if (!((req.path === "/" && req.method === "GET") || (req.path === "/command" && req.method === "POST"))) { res.sendStatus(405); return; }
   try {

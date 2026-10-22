@@ -8,6 +8,16 @@
 import * as zod from 'zod';
 
 
+export const SundusOnlineSalesQueryParams = zod.object({
+  "from": zod.coerce.string().optional(),
+  "to": zod.coerce.string().optional()
+})
+
+export const SundusOnlineSalesResponse = zod.object({
+  "data": zod.record(zod.string(), zod.unknown())
+})
+
+
 
 
 
@@ -472,6 +482,8 @@ export const SundusAccessResponse = zod.object({
 })
 
 
+export const sundusUserActionBodyNameMax = 150;
+
 export const sundusUserActionBodyStoreIdMax = 100;
 
 export const sundusUserActionBodyTeamMax = 100;
@@ -480,7 +492,8 @@ export const sundusUserActionBodyTeamMax = 100;
 
 export const SundusUserActionBody = zod.object({
   "id": zod.string().uuid(),
-  "action": zod.enum(['reset', 'deactivate', 'activate', 'role']),
+  "action": zod.enum(['reset', 'deactivate', 'activate', 'role', 'profile']),
+  "name": zod.string().min(1).max(sundusUserActionBodyNameMax).optional(),
   "role": zod.enum(['owner', 'store_manager', 'store_staff', 'online_lead', 'online_agent']).optional(),
   "storeId": zod.string().max(sundusUserActionBodyStoreIdMax).nullish(),
   "team": zod.string().max(sundusUserActionBodyTeamMax).nullish()

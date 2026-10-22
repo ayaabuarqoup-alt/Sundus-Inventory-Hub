@@ -174,6 +174,8 @@ route("post", "/employees", async (req, res) => {
 route("post", "/users/action", async (req, res) => {
   const body = SundusUserActionBody.parse(req.body);
   const result = await transaction(async db => {
+    // Serialize with workspace hydration/mirroring so stale snapshots cannot restore access.
+    await db.query("SELECT id FROM sundus_live_state WHERE id=1 FOR UPDATE");
     const actor = (await account(db, req))!; manager(actor);
     const { rows: [target] } = await db.query<Account>("SELECT * FROM sundus_auth_accounts WHERE id=$1 FOR UPDATE", [body.id]);
     if (!target || !manages(actor, target)) fail(403, "Access not permitted.");
@@ -182,7 +184,17 @@ route("post", "/users/action", async (req, res) => {
       await db.query("DELETE FROM sundus_auth_sessions WHERE user_id=$1", [target.id]);
       return issueLink(db, target, actor.id, target.id);
     }
-    if (actor.role !== "owner" || actor.id === target.id) fail(403, "Only an owner can change other accounts. You cannot change your own access.");
+    if (actor.id === target.id) fail(403, "You cannot change your own access.");
+    const leadEmployee = actor.role === "online_lead" && target.role === "online_agent" && !!actor.team && actor.team === target.team;
+    if (actor.role !== "owner" && !(leadEmployee && ["profile","activate","deactivate"].includes(body.action)))
+      fail(403, "You may only manage online agents in your own team.");
+    if (body.action === "profile") {
+      const name=body.name?.trim();if(!name)fail(400,"Enter the employee's name.");
+      await db.query("UPDATE sundus_auth_accounts SET name=$2 WHERE id=$1",[target.id,name]);
+      await db.query("UPDATE app_users SET full_name=$2 WHERE user_id=$1",[target.legacy_user_id,name]);
+      await db.query("UPDATE sundus_live_state SET revision=revision+1 WHERE id=1");
+      return {message:"Employee name updated."};
+    }
     if (body.action === "role") {
       if (!body.role) fail(400, "Choose a role.");
       const assigned = await assignment(db, body.role!, body.storeId, body.team);
@@ -194,6 +206,7 @@ route("post", "/users/action", async (req, res) => {
     }
     await db.query("DELETE FROM sundus_auth_sessions WHERE user_id=$1", [target.id]);
     await db.query("UPDATE sundus_auth_links SET revoked_at=now() WHERE (user_id=$1 OR created_by=$1) AND consumed_at IS NULL", [target.id]);
+    await db.query("UPDATE sundus_live_state SET revision=revision+1 WHERE id=1");
     return { message: "Account access updated. Sessions and outstanding links revoked." };
   });
   res.json(result);

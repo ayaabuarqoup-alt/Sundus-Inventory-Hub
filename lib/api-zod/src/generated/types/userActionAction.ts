@@ -14,4 +14,5 @@ export const UserActionAction = {
   deactivate: 'deactivate',
   activate: 'activate',
   role: 'role',
+  profile: 'profile',
 } as const;
