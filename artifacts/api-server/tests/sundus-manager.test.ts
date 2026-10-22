@@ -45,6 +45,11 @@ test("manager reports and transfer/loan lifecycle are scoped, atomic, audited an
     for(const index of [4,5])assert.equal((await get(index)).status,403);
     assert.equal((await get(1,`?storeId=${stores[1]}`)).status,403,"forged foreign branch report");
     assert.equal((await get(0,`?storeId=${stores[1]}`)).status,200,"owner authorized cross-branch report");
+    const workspace=await request(app).get("/api/sundus-workspace").set("Cookie",cookies[0]);
+    assert.equal(workspace.status,200);
+    for(let i=0;i<stores.length;i++){
+      assert.equal(workspace.body.state.owner.stores.find((s:any)=>s.id===domainStores[i]).databaseId,stores[i],"workspace branch index maps to its real database ID");
+    }
     assert.equal((await get(1,"?from=2026-02-30&to=2026-03-02")).status,400);
     assert.equal((await request(app).post("/api/sundus-workspace/transfers").set("Cookie",cookies[1]).send({})).status,403,"CSRF");
     assert.equal(transferInput.safeParse({requestId:randomUUID(),action:"create",lines:[{productId:item,quantity:-1}]}).success,false);
@@ -112,6 +117,11 @@ test("manager reports and transfer/loan lifecycle are scoped, atomic, audited an
     assert.equal(reports.summary.knownGrossCents,2470,"transfer and loan movements never count as revenue");
     assert.equal(reports.summary.units,2);assert.equal(reports.summary.cogsCents,null);assert.equal(reports.summary.netProfitCents,null);
     assert.equal(reports.performance.find((p:any)=>p.productId===item).units,2);
+    const ownerReport=(await get(0,`?storeId=${stores[0]}&from=${today}&to=${today}`)).body.data;
+    assert.deepEqual(ownerReport.summary,reports.summary,"owner sees the same selected-branch statistics");
+    assert.deepEqual(ownerReport.performance,reports.performance,"owner sees the same branch best sellers");
+    const otherBranch=(await get(0,`?storeId=${stores[2]}&from=${today}&to=${today}`)).body.data;
+    assert.equal(otherBranch.summary.units,0,"switching owner branch does not leak sold units");
     assert.equal(reports.daily.reduce((n:number,d:any)=>n+d.knownGrossCents,0),2470);
     await pool.query("INSERT INTO sales_orders(order_id,store_id,item_id,qty,order_date,fulfilled_date,status) VALUES($1,$2,$3,1,$4,$4,'fulfilled')",[base,stores[0],item,today]);
     const legacy=(await get(1,`?from=${today}&to=${today}`)).body.data;

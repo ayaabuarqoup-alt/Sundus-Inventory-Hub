@@ -53,7 +53,7 @@ export async function hydrate(db: PoolClient, meta: Metadata): Promise<Loaded> {
     }),
     stores: stores.map((s, id) => {
       const before = old?.owner?.stores.find(item => item.id === id);
-      return { id, name: [s.store_name, before?.name[1] ?? s.store_name], address: before?.address ?? s.city, active: before?.active ?? true };
+      return { id, databaseId: Number(s.store_id), name: [s.store_name, before?.name[1] ?? s.store_name], address: before?.address ?? s.city, active: before?.active ?? true };
     }),
   };
   const members: Member[] = users.map(u => ({

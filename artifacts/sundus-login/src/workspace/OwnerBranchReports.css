@@ -1,0 +1,27 @@
+.sundus-demo {
+  .obr{--obr-ink:#2f3327;--obr-line:#dcdccb;--obr-paper:#fbfaf3;--obr-accent:#5a6b3c;color:var(--obr-ink);display:grid;gap:16px;margin-bottom:28px;padding-bottom:24px;border-bottom:1px solid var(--obr-line)}
+  .obr h3{margin:4px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .obr h4{margin:8px 0 0}
+  .obr-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+  .obr-dates{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .obr-dates label{display:grid;gap:4px;font-size:12px}
+  .obr-tag{font-size:11px;padding:2px 8px;border-radius:99px;background:#eee6d2;color:#7a5a20}
+  .obr-prompt{border:1px dashed var(--obr-line);background:var(--obr-paper);border-radius:12px;padding:22px}
+  .obr-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .obr-metrics>div{background:var(--obr-paper);border:1px solid var(--obr-line);border-radius:12px;padding:14px;display:grid;gap:4px}
+  .obr-metrics span{font-size:12px;opacity:.75}
+  .obr-metrics strong{font-size:24px;color:var(--obr-accent);font-variant-numeric:tabular-nums}
+  .obr-warn{display:block;color:#8a5a12;font-size:11px}
+  .obr-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  .obr-table th,.obr-table td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--obr-line);vertical-align:top}
+  .obr-table td small{display:block;opacity:.7}
+  .obr-empty{border:1px dashed var(--obr-line);border-radius:12px;padding:18px;background:var(--obr-paper)}
+  .obr-skeleton{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .obr-skeleton i{height:72px;border-radius:12px;background:#ecebdf;animation:obr-pulse 1.2s ease-in-out infinite}
+  .obr-skeleton i:last-child{grid-column:1/-1;height:120px}
+  .obr-legacy{border:1px solid #dcdccb;border-radius:12px;padding:12px 16px;background:#fbfaf3}
+  .obr-legacy>summary{cursor:pointer;font-weight:600}
+  .obr-legacy[open]>summary{margin-bottom:12px}
+  @media (max-width:767px){.obr-metrics,.obr-skeleton{grid-template-columns:1fr}.obr-table{display:block;overflow-x:auto}}
+  @keyframes obr-pulse{50%{opacity:.5}}
+}
