@@ -5,7 +5,6 @@ import { OwnerInventory } from "./OwnerInventory";
 import { OwnerOrders } from "./OwnerOrders";
 import { OwnerReports, OwnerActivity } from "./OwnerReports";
 import { OwnerManage } from "./OwnerManage";
-import { OwnerBranchReports } from "./OwnerBranchReports";
 import type { OwnerProps } from "./OwnerUI";
 import { approvalMissing } from "./OrderPresentation";
 import { ManagerInventoryOverview } from "./ManagerInventoryOverview";
@@ -135,7 +134,7 @@ export function BranchWorkspace(p: OwnerProps) {
             (owner || member?.role === "store_manager") && (
               <OwnerManage {...props} kind="users" />
             )}
-          {section === "reports" && (owner ? <><OwnerBranchReports {...props} /><details className="obr-legacy" data-testid="legacy-reports"><summary>{p.t("Legacy operational reports · historical price estimates", "التقارير التشغيلية القديمة · تقديرات أسعار تاريخية")}</summary><p className="note">{p.t("These older reports estimate revenue from catalog prices and may differ from the saved-price statistics above. Use the branch report above for actual saved sales.", "تقدّر هذه التقارير القديمة الإيراد من أسعار الكتالوج وقد تختلف عن الإحصاءات المحفوظة أعلاه. استخدم تقرير الفرع أعلاه للمبيعات المحفوظة الفعلية.")}</p><OwnerReports {...props} /></details></> : <OwnerReports {...props} />)}{" "}
+          {section === "reports" && <OwnerReports {...props} />}{" "}
           {section === "activity" && <OwnerActivity {...props} />}
         </div>
       </div>

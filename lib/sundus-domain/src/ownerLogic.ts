@@ -6,8 +6,6 @@ import { mayManageBranchCommand } from "./branches";
 export type Product = (typeof products)[number] & { active: boolean };
 export type Place = {
   id: number;
-  /** Server-supplied database ID; the workspace id remains an array index. */
-  databaseId?: number;
   name: string[];
   active: boolean;
   address: string;
