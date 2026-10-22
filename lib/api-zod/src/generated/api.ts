@@ -11,6 +11,52 @@ import * as zod from 'zod';
 
 
 
+export const SundusManagerDashboardQueryParams = zod.object({
+  "storeId": zod.coerce.number().int().min(1).optional(),
+  "from": zod.date().optional(),
+  "to": zod.date().optional()
+})
+
+export const SundusManagerDashboardResponse = zod.object({
+  "data": zod.record(zod.string(), zod.unknown())
+})
+
+
+export const sundusTransferCommandBodyVersionMin = 0;
+
+
+
+export const sundusTransferCommandBodyReasonMax = 1000;
+
+
+export const sundusTransferCommandBodyLinesItemQuantityMax = 10000;
+
+
+
+export const SundusTransferCommandBody = zod.object({
+  "requestId": zod.string().uuid(),
+  "action": zod.enum(['create', 'approve', 'reject', 'cancel', 'dispatch', 'receive', 'returnDispatch', 'returnReceive']),
+  "transferId": zod.string().uuid().optional(),
+  "version": zod.number().int().min(sundusTransferCommandBodyVersionMin).optional(),
+  "transferType": zod.enum(['permanent', 'loan']).optional(),
+  "sourceId": zod.number().int().min(1).optional(),
+  "destinationId": zod.number().int().min(1).optional(),
+  "reason": zod.string().max(sundusTransferCommandBodyReasonMax).optional(),
+  "returnDate": zod.coerce.date().optional(),
+  "lines": zod.array(zod.object({
+  "productId": zod.number().int().min(1),
+  "quantity": zod.number().int().min(1).max(sundusTransferCommandBodyLinesItemQuantityMax)
+})).optional()
+})
+
+export const SundusTransferCommandResponse = zod.object({
+  "transferId": zod.string()
+})
+
+
+
+
+
 export const SundusPreparationQueryParams = zod.object({
   "storeId": zod.coerce.number().int().min(1).optional().describe('Owner branch filter; branch users must match assigned store.')
 })

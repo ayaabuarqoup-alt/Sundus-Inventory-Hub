@@ -20,6 +20,53 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /sundus-workspace/manager:
+    get:
+      operationId: sundusManagerDashboard
+      security: [{ sundusSession: [] }]
+      parameters:
+        - { in: query, name: storeId, schema: { type: integer, minimum: 1 } }
+        - { in: query, name: from, schema: { type: string, format: date } }
+        - { in: query, name: to, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Authorized branch reports, minimal transfer availability, and involved transfer audit
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object, additionalProperties: true }
+        default:
+          description: Access denied or unavailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthFailure" }
+  /sundus-workspace/transfers:
+    post:
+      operationId: sundusTransferCommand
+      security: [{ sundusSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagerTransferInput" }
+      responses:
+        "200":
+          description: Committed transfer action, safe to retry with the same request identifier and exact body
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [transferId]
+                properties:
+                  transferId: { type: string }
+        default:
+          description: Validation, permission, stock, version or idempotency conflict
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthFailure" }
   /sundus-workspace/preparation:
     get:
       operationId: sundusPreparation
@@ -293,6 +340,27 @@ components:
       in: cookie
       name: sundus_session
   schemas:
+    ManagerTransferInput:
+      type: object
+      required: [requestId, action]
+      properties:
+        requestId: { type: string, format: uuid }
+        action: { type: string, enum: [create, approve, reject, cancel, dispatch, receive, returnDispatch, returnReceive] }
+        transferId: { type: string, format: uuid }
+        version: { type: integer, minimum: 0 }
+        transferType: { type: string, enum: [permanent, loan] }
+        sourceId: { type: integer, minimum: 1 }
+        destinationId: { type: integer, minimum: 1 }
+        reason: { type: string, maxLength: 1000 }
+        returnDate: { type: string, format: date }
+        lines:
+          type: array
+          items:
+            type: object
+            required: [productId, quantity]
+            properties:
+              productId: { type: integer, minimum: 1 }
+              quantity: { type: integer, minimum: 1, maximum: 10000 }
     EmployeeInput:
       type: object
       required: [name, email, role, pin, confirm]

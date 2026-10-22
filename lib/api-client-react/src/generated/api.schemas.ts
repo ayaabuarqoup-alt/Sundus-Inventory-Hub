@@ -5,6 +5,55 @@
  * Sundus fixed-account team access with six-digit PINs. Signup and invitation issuance are disabled. Existing accounts may receive private PIN-reset links. All auth responses are no-store. Mutating sundus-auth operations require an exact same-origin Origin and X-Sundus-Request: 1 header. Sessions use an HttpOnly SameSite=Lax cookie with an eight-hour absolute expiry. Link secrets are supplied only in POST bodies, never URL queries. Errors return {error}; 400 invalid input or link, 401 authentication required/failed, 403 origin or scope rejected, 409 conflicting account state, 429 temporary attempt lock, 500 unavailable.
  * OpenAPI spec version: 0.1.0
  */
+export type ManagerTransferInputAction = typeof ManagerTransferInputAction[keyof typeof ManagerTransferInputAction];
+
+
+export const ManagerTransferInputAction = {
+  create: 'create',
+  approve: 'approve',
+  reject: 'reject',
+  cancel: 'cancel',
+  dispatch: 'dispatch',
+  receive: 'receive',
+  returnDispatch: 'returnDispatch',
+  returnReceive: 'returnReceive',
+} as const;
+
+export type ManagerTransferInputTransferType = typeof ManagerTransferInputTransferType[keyof typeof ManagerTransferInputTransferType];
+
+
+export const ManagerTransferInputTransferType = {
+  permanent: 'permanent',
+  loan: 'loan',
+} as const;
+
+export type ManagerTransferInputLinesItem = {
+  /** @minimum 1 */
+  productId: number;
+  /**
+     * @minimum 1
+     * @maximum 10000
+     */
+  quantity: number;
+};
+
+export interface ManagerTransferInput {
+  requestId: string;
+  action: ManagerTransferInputAction;
+  transferId?: string;
+  /** @minimum 0 */
+  version?: number;
+  transferType?: ManagerTransferInputTransferType;
+  /** @minimum 1 */
+  sourceId?: number;
+  /** @minimum 1 */
+  destinationId?: number;
+  /** @maxLength 1000 */
+  reason?: string;
+  returnDate?: string;
+  lines?: ManagerTransferInputLinesItem[];
+}
+
 export type EmployeeInputRole = typeof EmployeeInputRole[keyof typeof EmployeeInputRole];
 
 
@@ -444,6 +493,25 @@ export interface PreparationCommand {
   /** @maxItems 200 */
   lines?: PreparationCommandLinesItem[];
 }
+
+export type SundusManagerDashboardParams = {
+/**
+ * @minimum 1
+ */
+storeId?: number;
+from?: string;
+to?: string;
+};
+
+export type SundusManagerDashboard200Data = { [key: string]: unknown };
+
+export type SundusManagerDashboard200 = {
+  data: SundusManagerDashboard200Data;
+};
+
+export type SundusTransferCommand200 = {
+  transferId: string;
+};
 
 export type SundusPreparationParams = {
 /**

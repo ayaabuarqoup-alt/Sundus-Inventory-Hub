@@ -21,9 +21,9 @@ The user explicitly authorized connecting the app pages to the database. The dep
 
 **How to apply:** Preserve supplied SQL and original historical records; use additive metadata for newer workflow distinctions. Enforce scope and stock consistency server-side. Imported sales have no historical price snapshots, so label monetary estimates rather than claiming audited revenue.
 
-Manager stocktake enhancements were explicitly authorized as frontend-only. Opening/closing counts and restock planning are local drafts, not official stocktake records or submitted supply orders; damage/returns and loss accounting are not supplied datasets.
+Opening/closing manager counts and supply planning remain local drafts, not official stocktake records or submitted supply orders. Real transfers and reporting are now separately authorized; see [manager accounting](sundus-manager-accounting.md). Damage/returns and loss accounting still lack source ledgers.
 
-**Why:** The user prohibited backend/schema/shared API changes for this enhancement. Inventing ledger entries, losses, or submitted orders would misrepresent the available data and authorization.
+**Why:** The earlier stocktake-only brief prohibited backend changes; the later manager brief authorizes real reporting and transfers but does not supply missing loss/refund ledgers. Inventing entries would misrepresent the available data.
 
 **How to apply:** Keep those limitations visible. Obtain separate authorization before persisting official count sessions, submitting restock requests, or recording damage/returns and calculating financial losses.
 

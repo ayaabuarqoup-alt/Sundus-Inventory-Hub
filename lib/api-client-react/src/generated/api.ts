@@ -28,6 +28,7 @@ import type {
   HealthStatus,
   IssuedLink,
   LinkDetails,
+  ManagerTransferInput,
   Message,
   Person,
   PinAcceptance,
@@ -37,11 +38,14 @@ import type {
   StaffSaleInput,
   StaffSalesSnapshot,
   SundusCompleteStaffSale200,
+  SundusManagerDashboard200,
+  SundusManagerDashboardParams,
   SundusPreparation200,
   SundusPreparationCommand200,
   SundusPreparationCommand409,
   SundusPreparationParams,
   SundusStaffSalesParams,
+  SundusTransferCommand200,
   UserAction,
   WorkspaceInput,
   WorkspaceSnapshot
@@ -73,6 +77,166 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSundusManagerDashboardUrl = (params?: SundusManagerDashboardParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/sundus-workspace/manager?${stringifiedParams}` : `/api/sundus-workspace/manager`
+}
+
+export const sundusManagerDashboard = async (params?: SundusManagerDashboardParams, options?: Parameters<typeof customFetch>[1]): Promise<SundusManagerDashboard200> => {
+
+  return customFetch<SundusManagerDashboard200>(getSundusManagerDashboardUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSundusManagerDashboardQueryKey = (params?: SundusManagerDashboardParams,) => {
+    return [
+    `/api/sundus-workspace/manager`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSundusManagerDashboardQueryOptions = <TData = Awaited<ReturnType<typeof sundusManagerDashboard>>, TError = ErrorType<AuthFailure>>(params?: SundusManagerDashboardParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof sundusManagerDashboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSundusManagerDashboardQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof sundusManagerDashboard>>> = ({ signal }) => sundusManagerDashboard(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof sundusManagerDashboard>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SundusManagerDashboardQueryResult = NonNullable<Awaited<ReturnType<typeof sundusManagerDashboard>>>
+export type SundusManagerDashboardQueryError = ErrorType<AuthFailure>
+
+
+
+export function useSundusManagerDashboard<TData = Awaited<ReturnType<typeof sundusManagerDashboard>>, TError = ErrorType<AuthFailure>>(
+ params?: SundusManagerDashboardParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof sundusManagerDashboard>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSundusManagerDashboardQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSundusTransferCommandUrl = () => {
+
+
+
+
+  return `/api/sundus-workspace/transfers`
+}
+
+export const sundusTransferCommand = async (managerTransferInput: ManagerTransferInput, options?: Parameters<typeof customFetch>[1]): Promise<SundusTransferCommand200> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SundusTransferCommand200>(getSundusTransferCommandUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(managerTransferInput)
+  }
+);}
+
+
+
+
+
+export const getSundusTransferCommandMutationKey = () => ['sundusTransferCommand'] as const;
+
+export const getSundusTransferCommandMutationOptions = <TError = ErrorType<AuthFailure>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sundusTransferCommand>>, TError,SundusTransferCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sundusTransferCommand>>, TError,SundusTransferCommandMutationVariables, TContext> => {
+
+const mutationKey = getSundusTransferCommandMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sundusTransferCommand>>, SundusTransferCommandMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sundusTransferCommand(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SundusTransferCommandMutationResult = NonNullable<Awaited<ReturnType<typeof sundusTransferCommand>>>
+    export type SundusTransferCommandMutationBody = BodyType<ManagerTransferInput>
+    export type SundusTransferCommandMutationError = ErrorType<AuthFailure>
+    export type SundusTransferCommandMutationVariables = {data: BodyType<ManagerTransferInput>}
+
+    export const useSundusTransferCommand = <TError = ErrorType<AuthFailure>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sundusTransferCommand>>, TError,SundusTransferCommandMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sundusTransferCommand>>,
+        TError,
+        SundusTransferCommandMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSundusTransferCommandMutationOptions(options));
+    }
 
 export const getSundusPreparationUrl = (params?: SundusPreparationParams,) => {
   const normalizedParams = new URLSearchParams();

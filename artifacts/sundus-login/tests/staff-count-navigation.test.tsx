@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { countFixture } from "./staff-count-fixture";
 import { BranchWorkspace } from "../src/workspace/BranchWorkspace";
 import { clearStaffCounts } from "../src/workspace/staffCountTools";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("../src/workspace/StaffSales",()=>({StaffSales:()=> <p>Staff sales workspace</p>}));
 vi.mock("../src/workspace/PreparationWorkspace",()=>({PreparationWorkspace:()=> <p>Assigned preparation workspace</p>}));
@@ -12,7 +13,7 @@ afterEach(cleanup);
 
 it("opens the real Count design from the staff shortcut and existing Inventory navigation",()=>{
   const p=countFixture();p.run=vi.fn();
-  render(<BranchWorkspace {...p}/>);
+  render(<QueryClientProvider client={new QueryClient()}><BranchWorkspace {...p}/></QueryClientProvider>);
   expect(screen.getByText("Staff sales workspace")).toBeTruthy();
   expect(screen.queryByText("Count with confidence.")).toBeNull();
   fireEvent.click(screen.getByRole("button",{name:"Open stock count"}));
@@ -35,7 +36,7 @@ it("keeps the staff shortcut branch-scoped and supports the Arabic count design"
   expect(screen.getAllByText("الفرع الفعلي").length).toBeGreaterThan(0);
   view.unmount();
   p.state.members![0].role="store_manager";
-  render(<BranchWorkspace {...p}/>);
+  render(<QueryClientProvider client={new QueryClient()}><BranchWorkspace {...p}/></QueryClientProvider>);
   expect(screen.queryByRole("button",{name:"فتح جرد المخزون"})).toBeNull();
   expect(screen.queryByText("عدّ بوضوح. واطمئن.")).toBeNull();
 });

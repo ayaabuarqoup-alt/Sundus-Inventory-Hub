@@ -182,7 +182,8 @@ export function inventoryFor(state: State): Inventory[] {
     const sent = relevant
       .filter((r) => r.status === "Sent")
       .reduce((sum, r) => sum + Number(r.draft.qty), 0);
-    return { ...item, available: item.available - held - sent, reserved: held };
+    const transferHeld = item.transferHeld ?? 0;
+    return { ...item, available: item.available - held - sent - transferHeld, reserved: held + transferHeld };
   });
 }
 export function transition(

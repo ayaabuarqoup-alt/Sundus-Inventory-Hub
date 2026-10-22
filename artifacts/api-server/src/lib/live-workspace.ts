@@ -27,6 +27,9 @@ export async function hydrate(db: PoolClient, meta: Metadata): Promise<Loaded> {
   const users = (await db.query(`SELECT a.id,a.team,a.legacy_user_id,u.full_name,u.email,u.phone,u.role,u.store_id,u.active,u.created_at
     FROM sundus_auth_accounts a JOIN app_users u ON u.user_id=a.legacy_user_id ORDER BY u.user_id`)).rows;
   const stock = (await db.query("SELECT * FROM store_inventory ORDER BY store_id,item_id")).rows;
+  const transferHolds = (await db.query(`SELECT h.source_store_id,l.item_id,SUM(l.quantity-l.dispatched)::integer AS held
+    FROM sundus_transfers h JOIN sundus_transfer_lines l ON l.transfer_id=h.id
+    WHERE h.status NOT IN ('PendingApproval','Rejected','Cancelled') GROUP BY h.source_store_id,l.item_id`)).rows;
   const reservations = (await db.query("SELECT * FROM reservations ORDER BY reservation_id")).rows;
   const sales = (await db.query(`SELECT o.*,d.customer_handle,d.handled_by FROM sales_orders o
     LEFT JOIN instagram_dms d ON d.dm_id=o.dm_id
@@ -92,7 +95,9 @@ export async function hydrate(db: PoolClient, meta: Metadata): Promise<Loaded> {
     baseline: stock.map(item => {
       const product = productIds.indexOf(item.item_id), store = storeIds.indexOf(item.store_id);
       const sent = records.filter(r => !r.historical && r.status === "Sent" && r.draft.product === product && r.draft.store === store).reduce((n, r) => n + Number(r.draft.qty), 0);
-      return { product, store, available: item.qty_on_hand + sent, reserved: 0, updated: millis(item.last_updated) };
+      return { product, store, available: item.qty_on_hand + sent, reserved: 0,
+        transferHeld: transferHolds.find(h=>h.source_store_id===item.store_id&&h.item_id===item.item_id)?.held ?? 0,
+        updated: millis(item.last_updated) };
     }) };
   return { state, meta, storeIds, productIds, users: userIds };
 }

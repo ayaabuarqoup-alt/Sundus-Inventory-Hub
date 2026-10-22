@@ -1,2 +1,4 @@
 - [Sundus scope and stock safety](sundus-scope.md) — staged work; preserve supplied SQL and require concurrency-safe reservations in later steps.
 - [Sundus real team access](sundus-auth-scope.md) — owner may add employees; six-digit PINs, no public signup; real database pages and isolated canvas prototypes.
+- [Sundus manager accounting](sundus-manager-accounting.md) — real transfers and reporting; Owner-only approval, shared holds, and honest missing financial inputs.
+- [Sundus test isolation](sundus-test-isolation.md) — serialize real-database and browser fixtures; never overwrite unrelated workspace data during cleanup.

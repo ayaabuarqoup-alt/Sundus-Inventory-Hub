@@ -7,6 +7,8 @@
     "test:auth": "LOG_LEVEL=silent tsx --test tests/sundus-auth.test.ts",
     "test:staff-sales": "LOG_LEVEL=silent tsx --test tests/sundus-staff-sales.test.ts",
     "test:preparation": "LOG_LEVEL=silent tsx --test tests/sundus-preparation.test.ts",
+    "test:manager": "LOG_LEVEL=silent tsx --test tests/sundus-manager.test.ts",
+    "test:integration": "LOG_LEVEL=silent tsx --test --test-concurrency=1 tests/sundus-auth.test.ts tests/sundus-staff-sales.test.ts tests/sundus-preparation.test.ts tests/sundus-manager.test.ts",
     "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",

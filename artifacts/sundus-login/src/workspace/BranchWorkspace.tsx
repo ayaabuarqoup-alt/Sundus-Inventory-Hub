@@ -127,7 +127,7 @@ export function BranchWorkspace(p: OwnerProps) {
           {section === "inventory" && (member?.role==="store_staff"
             ? <StaffCountWorkspace {...props} onOrders={()=>setSection("orders")} onSales={()=>setSection("sales")}/>
             : showManagerOverview(state, p.actor, section)
-            ? <ManagerInventoryOverview key={`${p.actor}-${scope}-${calendarDay(p.now)}`} {...props}/>
+            ? <ManagerInventoryOverview key={`${p.actor}-${scope}-${calendarDay(p.now)}`} {...props} onOrders={()=>setSection("orders")}/>
             : <OwnerInventory {...props}/>)}{" "}
           {section === "orders" && (owner&&scope===undefined?<OwnerOrders {...props}/>:<PreparationWorkspace {...props}/>)}{" "}
           {section === "employees" &&

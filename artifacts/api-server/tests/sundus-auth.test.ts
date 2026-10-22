@@ -76,7 +76,12 @@ test("fixed six-digit auth and live relational workspace: atomicity, scopes, rel
     domainStores=storeIds.map(id=>initial.state.owner!.stores.findIndex(s=>s.name[0]===`${prefix}-${id}`));
     domainProducts=itemIds.map(id=>initial.state.owner!.products.findIndex(p=>p.name[0]===`${prefix}-${id}`));
     assert.ok(domainStores.every(i=>i>=0)&&domainProducts.every(i=>i>=0));
-    assert.equal(initial.state.records.filter(r=>r.historical).length,Number(original.sales),"real seed sales imported without invented orders");
+    const importedCount=await pool.query(`SELECT count(*) AS count FROM sales_orders o
+      WHERE NOT EXISTS(SELECT 1 FROM sundus_walkin_lines w WHERE w.order_id=o.order_id)
+      AND NOT EXISTS(SELECT 1 FROM sundus_live_state s,
+        LATERAL jsonb_each_text(COALESCE(s.metadata->'salesIds','{}'::jsonb)) e
+        WHERE s.id=1 AND e.value::integer=o.order_id)`);
+    assert.equal(initial.state.records.filter(r=>r.historical).length,Number(importedCount.rows[0].count),"historical imports exclude canonical walk-in receipts and already-linked online sales");
     const managerState=await snapshot(managerCookie);
     assert.ok(managerState.state.baseline.every(i=>i.store===domainStores[0]),"manager inventory branch-bound");
     const draft={product:domainProducts[0],store:domainStores[0],qty:"1",customerId:"",name:prefix,contact:"fixture@example.invalid",conversation:"",city:"Manual area"};

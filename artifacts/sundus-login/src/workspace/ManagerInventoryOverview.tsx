@@ -8,8 +8,12 @@ import { ManagerSupervision } from "./ManagerSupervision";
 import { ManagerCatalogDrafts } from "./ManagerCatalogDrafts";
 import { ManagerExchangeDrafts } from "./ManagerExchangeDrafts";
 import { ManagerIncomingOrders } from "./ManagerIncomingOrders";
+import { ManagerConsole } from "./ManagerConsole";
 
-export function ManagerInventoryOverview(p:OwnerProps) {
+export function ManagerInventoryOverview(p:OwnerProps&{onOrders?:()=>void}) {
+  return <><ManagerConsole {...p}/><details className="card mt-4"><summary className="cursor-pointer font-semibold">{p.t("Existing branch tools · supervision, stocktake & local drafts","أدوات الفرع الحالية · الإشراف والجرد والمسودات المحلية")}</summary><p className="muted">{p.t("Local drafts below are not posted sales, approved transfers or financial records.","المسودات المحلية أدناه ليست مبيعات مسجلة أو تحويلات معتمدة أو سجلات مالية.")}</p><LegacyManagerInventory {...p}/></details></>;
+}
+function LegacyManagerInventory(p:OwnerProps) {
   const {t,now}=p;
   const [from,setFrom]=useState(calendarDay(now-6*86400000)),[to,setTo]=useState(calendarDay(now));
   const rangeValid=validRange(from,to);

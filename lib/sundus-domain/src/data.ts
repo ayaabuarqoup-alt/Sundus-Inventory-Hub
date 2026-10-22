@@ -51,6 +51,8 @@ export type Inventory = {
   store: number;
   available: number;
   reserved: number;
+  /** Approved transfer allocations; they hold units without changing physical stock. */
+  transferHeld?: number;
   updated: number;
 };
 export const initialInventory = (): Inventory[] =>

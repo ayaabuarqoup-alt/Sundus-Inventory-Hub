@@ -15,6 +15,7 @@ import { OwnerManage } from "./OwnerManage";
 import { BranchWorkspace } from "./BranchWorkspace";
 import { OwnerReports, OwnerActivity } from "./OwnerReports";
 import { Field, ReviewDialog, type OwnerProps } from "./OwnerUI";
+import { ManagerConsole } from "./ManagerConsole";
 function OwnerSettings(p: OwnerProps) {
   const { state, t, actor, run, offline } = p,
     d = ownerData(state);
@@ -153,6 +154,7 @@ export function Owner(p: OwnerProps) {
     ["users", "User Management", "إدارة المستخدمين", Users],
     ["products", "Products & Categories", "الأصناف والفئات", Tags],
     ["stores", "Stores", "الفروع", Store],
+    ["transfers", "Branch transfers", "التحويلات بين الفروع", Store],
     ["reports", "Reports", "التقارير", FileText],
     ["activity", "Activity Log", "سجل النشاط", History],
     ["settings", "System Settings", "إعدادات النظام", Settings],
@@ -222,6 +224,7 @@ export function Owner(p: OwnerProps) {
             </>
           )}
           {section === "stores" && <OwnerManage {...p} kind="stores" />}
+          {section === "transfers" && <ManagerConsole {...p} transfersOnly/>}
           {section === "reports" && <OwnerReports {...p} />}{" "}
           {section === "activity" && <OwnerActivity {...p} />}{" "}
           {section === "settings" && <OwnerSettings {...p} />}
